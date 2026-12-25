@@ -172,13 +172,13 @@ const pick = (list, r = Math.random) => list[Math.floor(r() * list.length)];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const GAME_VERSION = '1.5.0';
+const GAME_VERSION = '1.6.0';
 const TOP = 1, HIGH = 2, MID = 3, LOW = 4, BEARD = 5, EDGE = 6;
 const REGION_NAMES = { [TOP]: 'فوق', [HIGH]: 'الجوانب فوق', [MID]: 'الجوانب وسط', [LOW]: 'الجوانب تحت', [BEARD]: 'اللحية', [EDGE]: 'خط اللحية' };
-const GUARD_MM = [1.5, 3, 6, 10, 13, 16, 19, 22, 25];   // أمشاط الماكينة 0 إلى 8
+const GUARD_MM = { 0: 0.8, 0.5: 1.5, 1: 3, 1.5: 4.5, 2: 6, 2.5: 8, 3: 10, 3.5: 11.5, 4: 13, 5: 16, 6: 19, 7: 22, 8: 25 }, GUARDS = Object.keys(GUARD_MM).map(Number).sort((a, b) => a - b); // رقم المشط وطوله بالملي
 const SCISSOR_CM = [2, 3, 4, 5, 6, 7, 8];               // أطوال المقص
 
-const clip = n => ({ tool: 'clippers', n, mm: GUARD_MM[n], label: `رقم ${n}` });
+const clip = n => ({ tool: 'clippers', n, mm: GUARD_MM[n], label: n === 0.5 ? 'رقم نص' : `رقم ${n}` });
 const cut = n => ({ tool: 'scissors', n, mm: n * 10, label: `مقص ${n} سم` });
 const shave = { tool: 'razor', n: 0, mm: 0, label: 'موس' };
 const cuts = (top, high, mid, low, beard, edge) => ({ [TOP]: top, [HIGH]: high, [MID]: mid, [LOW]: low, ...(beard ? { [BEARD]: beard } : {}), ...(edge ? { [EDGE]: edge } : {}) });
@@ -188,18 +188,18 @@ const STYLES = [
   { name: 'كرو كت', price: 3, level: 1, comb: 'back', t: cuts(clip(4), clip(2), clip(1), clip(1)), say: 'أبي شي خفيف ومرتب. فوق رقم 4، والجوانب 2 وبعدها 1.' },
   { name: 'باز كت', price: 3, level: 1, comb: 'fwd', t: cuts(clip(2), clip(2), clip(1), clip(1)), say: 'شيله كله يا معلم. فوق رقم 2، والجوانب 2 و1.' },
   { name: 'تيبر كلاسيك', price: 4, level: 1, comb: 'side', t: cuts(cut(5), clip(5), clip(3), clip(2)), say: 'أبيه كلاسيك على الجنب. فوق 5 سم، والجوانب 5 ثم 3 ثم 2.' },
-  { name: 'فيد وسط', price: 5, level: 1, comb: 'back', t: cuts(cut(4), clip(3), clip(1), clip(0)), say: 'فيد وسط: فوق 4 سم، وبعدها رقم 3 ثم 1 ثم صفر.' },
+  { name: 'فيد وسط', price: 5, level: 1, comb: 'back', t: cuts(cut(4), clip(3), clip(1.5), clip(0.5)), say: 'فيد وسط: فوق 4 سم، وبعدها رقم 3 ثم 1.5 ثم نص.' },
   { name: 'كروب قدّام', price: 5, level: 2, comb: 'fwd', t: cuts(cut(3), clip(3), clip(1), clip(0)), say: 'كروب ونازل على قدّام. فوق 3 سم، والجوانب 3 و1 وصفر.' },
   { name: 'فيد مع لحية', price: 7, level: 2, beard: true, comb: 'back', t: cuts(cut(4), clip(3), clip(1), clip(0), clip(3), shave), say: 'فيد، واللحية رقم 3، وحدد لي الخط بالموس.' },
-  { name: 'سكن فيد عالي', price: 6, level: 2, comb: 'back', t: cuts(cut(6), clip(2), clip(0), clip(0)), say: 'خل فوق طويل 6 سم، وبعدها رقم 2 وكله صفر.' },
+  { name: 'سكن فيد عالي', price: 6, level: 2, comb: 'back', t: cuts(cut(6), clip(2), clip(0.5), clip(0)), say: 'خل فوق طويل 6 سم، وبعدها رقم 2 ثم نص ثم صفر.' },
   { name: 'بومبادور', price: 7, level: 3, comb: 'back', t: cuts(cut(7), clip(6), clip(4), clip(2)), say: 'بومبادور مرفوع. فوق 7 سم، والجوانب 6 ثم 4 ثم 2.' },
-  { name: 'تهذيب لحية', price: 4, level: 1, beard: true, comb: 'side', t: { [BEARD]: clip(2), [EDGE]: shave }, say: 'بس اللحية اليوم. رقم 2، والخط بالموس. لا تلمس الشعر.' },
+  { name: 'تهذيب لحية', price: 4, level: 1, beard: true, comb: 'side', t: { [BEARD]: clip(1.5), [EDGE]: shave }, say: 'بس اللحية اليوم. رقم 1.5، والخط بالموس. لا تلمس الشعر.' },
   { name: 'حلاقة ملكية', price: 9, level: 3, beard: true, comb: 'side', t: cuts(cut(5), clip(5), clip(3), clip(2), shave, shave), say: 'اللحية كلها بالموس مع الرغوة. والشعر فوق 5 سم والجوانب 5 و3 و2.' },
   // ---------- الفيد بأنواعه: warp ينزل الفيد (موجب) أو يرفعه (سالب) ----------
   { name: 'فيد واطي', price: 5, level: 1, comb: 'side', warp: () => 13, t: cuts(cut(4), clip(4), clip(2), clip(0)), say: 'فيد واطي وناعم. فوق 4 سم، وبعدها 4 ثم 2 ثم صفر.' },
-  { name: 'دروب فيد', price: 6, level: 1, comb: 'fwd', warp: (el, az) => mix(-6, 20, smooth(80, 165, az)), t: cuts(cut(3), clip(3), clip(1), clip(0)), say: 'دروب فيد، ينزل من ورا. فوق 3 سم، وبعدها 3 ثم 1 ثم صفر.' },
+  { name: 'دروب فيد', price: 6, level: 1, comb: 'fwd', warp: (el, az) => mix(-6, 20, smooth(80, 165, az)), t: cuts(cut(3), clip(3.5), clip(1.5), clip(0)), say: 'دروب فيد، ينزل من ورا. فوق 3 سم، وبعدها 3.5 ثم 1.5 ثم صفر.' },
   { name: 'برست فيد', price: 6, level: 1, comb: 'up', warp: (el, az) => { const d = Math.hypot((az - 95) * 0.9, el + 4); return clamp(d * 0.95 - 16, -14, 60) - el; }, t: cuts(cut(3), clip(3), clip(1), clip(0)), say: 'برست فيد دائري حوالين الأذن. فوق 3 سم، وبعدها 3 ثم 1 ثم صفر.' },
-  { name: 'إيدجار', price: 5, level: 1, comb: 'fwd', warp: () => -10, t: cuts(cut(4), clip(1), clip(0), clip(0)), say: 'إيدجار، والغرة مستوية. فوق 4 سم، والجوانب 1 ثم صفر.' },
+  { name: 'إيدجار', price: 5, level: 1, comb: 'fwd', warp: () => -10, t: cuts(cut(4), clip(1.5), clip(0.5), clip(0)), say: 'إيدجار، والغرة مستوية. فوق 4 سم، والجوانب 1.5 ثم نص ثم صفر.' },
   { name: 'أندركت', price: 6, level: 1, comb: 'back', sharp: true, t: cuts(cut(7), clip(1), clip(1), clip(1)), say: 'أندركت بدون تدريج. فوق 7 سم على ورا، والجوانب كلها 1.' },
   { name: 'كويف', price: 6, level: 1, comb: 'back', shape: (mm, r, el, az, x, y, z) => r === TOP ? mix(38, 75, smooth(-0.1, 0.75, z)) : mm, t: cuts(cut(6), clip(4), clip(3), clip(2)), say: 'كويف مرفوع من قدّام. فوق 6 سم وأقصر على ورا، والجوانب 4 ثم 3 ثم 2.' },
   { name: 'فو هوك', price: 6, level: 1, comb: 'up', shape: (mm, r, el, az, x) => r === TOP ? mix(46, 16, smooth(0.05, 0.6, Math.abs(x))) : mm, t: cuts(cut(4), clip(3), clip(2), clip(1)), say: 'فو هوك، النص واقف 4 سم والأطراف أقصر. والجوانب 3 ثم 2 ثم 1.' },
@@ -224,7 +224,11 @@ const STYLES = [
   { name: 'ذيل الفار', price: 6, level: 1, comb: 'fwd', names: { [MID]: 'الذيل' }, map: (el, az, x) => az > 150 && Math.abs(x) < 0.19 && el < -20 ? MID : el >= mix(24, 40, smooth(42, 66, az)) ? TOP : HIGH, t: cuts(clip(4), clip(2), cut(8), clip(2)), say: 'فوق رقم 4، والجوانب 2، بس الذيل ورا خله 8 سم. لا تلمسه!' },
   { name: 'البرق', price: 9, level: 1, comb: 'fwd', names: { [TOP]: 'الشعر', [LOW]: 'خط البرق' }, map: (el, az) => { const k = (az - 60) / 36, saw = Math.abs(k - Math.floor(k) - 0.5) * 2; return az > 60 && az < 165 && Math.abs(el - (4 + saw * 24)) < 10.5 ? LOW : TOP; }, t: cuts(clip(3), clip(0), clip(0), clip(0)), say: 'ارسم لي برق على الجوانب. الشعر كله رقم 3، والبرق صفر.' },
   { name: 'النمر', price: 9, level: 1, comb: 'fwd', names: { [TOP]: 'الشعر', [LOW]: 'النقط' }, map: (el, az, x, y, z) => { const row = Math.round((el + 20) / 21), e0 = row * 21 - 20, w = 26 / Math.max(0.34, Math.cos(e0 / 57.3)), a = Math.atan2(x, z) * 57.3 + (row % 2 ? w / 2 : 0), da = (a - Math.round(a / w) * w) * Math.cos(el / 57.3); return e0 < 70 && Math.hypot(da, el - e0) < 7.6 ? LOW : TOP; }, t: cuts(clip(3), clip(0), clip(0), clip(0)), say: 'أبي راسي مثل جلد النمر. الشعر رقم 3، والنقط صفر.' },
-  { name: 'الشطرنج', price: 10, level: 1, comb: 'fwd', names: { [TOP]: 'المربعات الطويلة', [LOW]: 'المربعات القصيرة' }, map: (el, az, x, y, z) => { const row = Math.floor((el + 50) / 20), c = Math.cos((row * 20 - 40) / 57.3), n = Math.max(2, Math.round(16 * Math.max(0.2, c) / 2) * 2), col = Math.floor((Math.atan2(x, z) / Math.PI / 2 + 0.5) * n); return (row + col) % 2 ? TOP : LOW; }, t: cuts(clip(3), clip(0), clip(0), clip(0)), say: 'لوحة شطرنج على راسي! مربع رقم 3 ومربع صفر.' }
+  { name: 'الشطرنج', price: 10, level: 1, comb: 'fwd', names: { [TOP]: 'المربعات الطويلة', [LOW]: 'المربعات القصيرة' }, map: (el, az, x, y, z) => { const row = Math.floor((el + 50) / 20), c = Math.cos((row * 20 - 40) / 57.3), n = Math.max(2, Math.round(16 * Math.max(0.2, c) / 2) * 2), col = Math.floor((Math.atan2(x, z) / Math.PI / 2 + 0.5) * n); return (row + col) % 2 ? TOP : LOW; }, t: cuts(clip(3), clip(0), clip(0), clip(0)), say: 'لوحة شطرنج على راسي! مربع رقم 3 ومربع صفر.' },
+  // ---------- لحى ----------
+  { name: 'لحية نظيفة', price: 3, level: 1, beard: true, comb: 'side', t: { [BEARD]: shave, [EDGE]: shave }, say: 'شيل اللحية كلها بالموس. لا تلمس الشعر.' },
+  { name: 'فيد ولحية نظيفة', price: 7, level: 1, beard: true, comb: 'back', t: cuts(cut(4), clip(3), clip(1.5), clip(0.5), shave, shave), say: 'فيد: فوق 4 سم، وبعدها 3 ثم 1.5 ثم نص. واللحية كلها بالموس.' },
+  { name: 'لحية خفيفة', price: 6, level: 1, beard: true, comb: 'fwd', t: cuts(cut(3), clip(2.5), clip(1.5), clip(0.5), clip(0.5), shave), say: 'فوق 3 سم، والجوانب 2.5 ثم 1.5 ثم نص. واللحية رقم نص، والخط بالموس.' }
 ];
 // الخدمات اللي ممكن يطلبها الزبون مع القصة. كل خدمة خطوات:
 // paint = ادهن، wipe = امسح، wait = انتظر، put = حط، peel = اسحب
@@ -235,6 +239,7 @@ const SERVICES = [ // kit: تشتري أغراضها من اللابتوب. at: 
   { id: 'mask', name: 'ماسك الفحم', price: 0.5, kit: 2.5, say: 'وحط لي ماسك الفحم.', steps: [{ do: 'paint', what: 'mask', tool: 'brush', text: 'ادهن وجهه بالماسك الأسود' }, { do: 'wait', s: 4, text: 'انتظر لين ينشف' }, { do: 'wipe', what: 'mask', tool: 'tweezer', text: 'قشّر الماسك عن وجهه' }] },
   { id: 'dye', name: 'صبغ الشعر', price: 0.6, kit: 3, last: true, say: 'وبعدها اصبغ شعري', steps: [{ do: 'paint', what: 'dye', tool: 'brush', text: 'ادهن الشعر كله بالصبغة' }] },
   { id: 'oil', name: 'زيت اللحية', price: 0.2, kit: 1, last: true, beard: true, say: 'وزيت للحيتي.', steps: [{ do: 'paint', what: 'oil', tool: 'dropper', text: 'وزّع الزيت على لحيته' }] },
+  { id: 'smooth', name: 'تنعيم اللحية', price: 0.3, kit: 0, shave: true, say: 'وعقب الموس نعّمها لي بالماكينة.', steps: [{ do: 'paint', what: 'smooth', tool: 'shaver', text: 'مرّر ماكينة التنعيم على اللي حلقته بالموس' }] },
   { id: 'wash', name: 'غسيل الشعر', price: 0.4, at: 'wash', last: true, say: 'وعقب ما تخلص غسل لي شعري.', steps: [{ do: 'paint', what: 'shampoo', tool: 'sponge', text: 'وزّع الشامبو على شعره' }, { do: 'wipe', what: 'shampoo', tool: 'shower', text: 'اشطف الشعر بالماي' }] },
   { id: 'steam', name: 'جلسة بخار', price: 0.7, at: 'care', say: 'وأبي جلسة بخار لوجهي.', steps: [{ do: 'wait', s: 5, steam: true, text: 'البخار يفتح المسام' }, { do: 'paint', what: 'cream', tool: 'sponge', text: 'وزّع الكريم على وجهه' }, { do: 'wipe', what: 'cream', tool: 'towel', text: 'امسح وجهه بالفوطة' }] },
   { id: 'gold', name: 'ماسك الذهب', price: 1, at: 'care', say: 'وماسك الذهب، أبي ألمع.', steps: [{ do: 'paint', what: 'gold', tool: 'brush', text: 'ادهن وجهه بماسك الذهب' }, { do: 'wait', s: 4, text: 'انتظر لين ينشف' }, { do: 'wipe', what: 'gold', tool: 'tweezer', text: 'قشّر الماسك عن وجهه' }] },
@@ -269,7 +274,7 @@ function makeCustomer(seed, level = 1, avoid = []) {
   for (const r in style.t) if (+r <= LOW && style.t[r].mm > 26) start[r] = Math.max(start[r], style.t[r].mm * 1.25 + 8); // الشعر لازم يكون أطول من المطلوب
   if (style.map && start[LOW] < 44) start[LOW] = rand(40, 48, r); if (style.puff) for (const r of [TOP, HIGH, MID, LOW]) start[r] = Math.min(start[r], style.t[r].mm * 1.4);
   if (beard) { start[BEARD] = rand(14, 20, r); start[EDGE] = rand(4, 6, r); }
-  const n = r() < 0.3 ? 0 : r() < 0.62 ? 1 : 2, services = [], dye = Math.floor(r() * DYES.length), can = SERVICES.filter(s => serviceReady(s) && !(s.beard && !(beard && !(style.t[BEARD]?.mm === 0)))); while (services.length < Math.min(n, can.length)) { const s = pick(can, r); if (!services.includes(s) && !(s.id === 'dye' && style.t[TOP] === undefined)) services.push(s); }
+  const n = r() < 0.3 ? 0 : r() < 0.62 ? 1 : 2, services = [], dye = Math.floor(r() * DYES.length), razored = beard && [BEARD, EDGE].some(q => style.t[q]?.mm === 0), can = SERVICES.filter(s => serviceReady(s) && !(s.shave && !razored) && !(s.beard && !(beard && !(style.t[BEARD]?.mm === 0)))); while (services.length < Math.min(n, can.length)) { const s = pick(can, r); if (!services.includes(s) && !(s.id === 'dye' && style.t[TOP] === undefined)) services.push(s); } if (beard && style.t[BEARD]?.mm === 0 && r() < 0.65) { const s = SERVICES.find(q => q.shave); if (!services.includes(s)) services.push(s); }
   return { seed, man, style, beard, start, services, dye, name: pick(NAMES, r), hair: old && r() < 0.6 ? HAIR[6] : pick(HAIR.slice(0, dark ? 3 : 6), r), wave: style.wave ?? (dark && r() < 0.5) ? style.wave ?? 0.55 : pick([0, 0, 0.25], r), side: r() < 0.5 ? -1 : 1, height: 1 };
 }
 
@@ -355,7 +360,7 @@ class Hair {
     for (let i = 0; i < this.count; i++) {
       const t = who.style.t[this.region[i]];
       A.fromArray(this.root, i * 3).normalize(); this.target[i] = t ? Math.min(fadeAt(A.x, ys[i], A.z, who, this.region[i]), this.start[i]) : this.start[i]; this.flat[i] = t ? Math.min(t.mm, this.start[i]) : this.start[i];
-      this.tol[i] = !t ? 1 : t.mm === 0 ? 0.6 : t.tool === 'clippers' ? 0.9 : Math.max(3, t.mm * 0.09);
+      this.tol[i] = !t ? 1 : t.mm === 0 ? 0.6 : t.tool === 'clippers' ? (t.mm < 2 ? 0.45 : 0.9) : Math.max(3, t.mm * 0.09);
     }
     yield* this.#blend();
     this.mode = 'plain'; this.flash = 0; this.dirty = false;
@@ -485,7 +490,7 @@ class Hair {
       p.fromBufferAttribute(a, v).normalize(); const uvx = p.x, uy = p.y, uvz = p.z;
       const region = regionAt(p.x, p.y, p.z, this.who), rosy = Math.exp(-((Math.abs(p.x) - 0.52) ** 2 + (p.y + 0.2) ** 2) * 26) * 0;
       TMP.copy(this.skinColor).lerp(blush, rosy).toArray(this.skinCol, v * 3);
-      p.multiplyScalar(headRadius(p.x, p.y, p.z)); headNormal(p, n); a.setXYZ(v, p.x + n.x * 0.0004, p.y + n.y * 0.0004, p.z + n.z * 0.0004); geo.attributes.normal.setXYZ(v, n.x, n.y, n.z);
+      p.multiplyScalar(headRadius(p.x, p.y, p.z)); headNormal(p, n); const up = 0.0004 + (region >= BEARD ? 0.0011 * smooth(0.25, 0.6, uvz) : 0); a.setXYZ(v, p.x + n.x * up, p.y + n.y * up, p.z + n.z * up); geo.attributes.normal.setXYZ(v, n.x, n.y, n.z);
       if (region === TOP) f.set(p.x * 2, 0, /fwd|bowl/.test(this.who.style.comb) ? 1 : -1); else f.set(0, -1, region >= BEARD ? 0.15 : -0.5); f.addScaledVector(n, -f.dot(n)).normalize().toArray(flow, v * 3);
       const out = edgeAt(uvx, uy, uvz, this.who.beard); if (out < -9) continue; mask[v] = 1; ed[v] = out;
       const near = []; // أقرب خمس خلايا
@@ -507,12 +512,12 @@ class Hair {
   }
   #from(y) { let lo = 0, hi = this.count; while (lo < hi) { const m = (lo + hi) >> 1; if (this.rootY[m] > y) lo = m + 1; else hi = m; } return lo; }
   #vert(k) {
-    const v = this.vIdx[k]; let L = 0, gw = 0; TMP.setRGB(0, 0, 0);
-    for (const [i, w] of this.vertCells[k]) { L += this.len[i] * w; const g = this.colorOf(i), c = g || this.tone(i); TMP.r += c.r * w; TMP.g += c.g * w; TMP.b += c.b * w; if (g) gw += w; }
+    const v = this.vIdx[k]; let L = 0, gw = 0, bare = 0; TMP.setRGB(0, 0, 0);
+    for (const [i, w] of this.vertCells[k]) { L += this.len[i] * w; if (this.region[i] >= BEARD && this.len[i] < 0.3 && this.smooth?.[i] !== 4) bare += w; const g = this.colorOf(i), c = g || this.tone(i); TMP.r += c.r * w; TMP.g += c.g * w; TMP.b += c.b * w; if (g) gw += w; }
     // قرب الحدود يقصر الشعر بنعومة، والسالب يعني ما في شعر
     const edge = clamp(this.vEdge[k] / 3.2, -1, 1), full = L < 0.3 ? 0 : L <= 15 ? L : mix(15, 2, smooth(14, 26, L)), o = v * 3; this.vLen[v] = edge < 0 ? edge * Math.max(full, 1) : full * mix(0.35, 1, edge) * Math.min(1, edge * 6);
     const tone = clamp(Math.log(Math.max(L, 0.6) / 0.6) / 2.83, 0, 1) ** 1.3, dense = mix(0.08, 1, tone), cover = smooth(0.15, 0.8, L) * mix(0.04, 0.97, tone) * smooth(-0.35, 0.5, edge); // الشعر القصير يبين الجلد من تحته
-    const r = [TMP.r, TMP.g, TMP.b]; for (let q = 0; q < 3; q++) { this.furCol[o + q] = mix(this.skinCol[o + q], r[q], gw > 0.5 ? 1 : dense); this.headCol[v * 4 + q] = r[q] * 0.8; } if (gw <= 0.5) { const l = (this.furCol[o] * 0.3 + this.furCol[o + 1] * 0.59 + this.furCol[o + 2] * 0.11), k = 0.55 * (1 - dense) + 0.12; for (let q = 0; q < 3; q++) this.furCol[o + q] = mix(this.furCol[o + q], l * [1.02, 0.98, 0.95][q], k); } this.headCol[v * 4 + 3] = gw > 0.5 ? cover * 0.8 : cover;
+    const r = [TMP.r, TMP.g, TMP.b]; for (let q = 0; q < 3; q++) { this.furCol[o + q] = mix(this.skinCol[o + q], r[q], gw > 0.5 ? 1 : dense); this.headCol[v * 4 + q] = r[q] * 0.8; } if (gw <= 0.5) { const l = (this.furCol[o] * 0.3 + this.furCol[o + 1] * 0.59 + this.furCol[o + 2] * 0.11), k = 0.55 * (1 - dense) + 0.12; for (let q = 0; q < 3; q++) this.furCol[o + q] = mix(this.furCol[o + q], l * [1.02, 0.98, 0.95][q], k); } this.headCol[v * 4 + 3] = gw > 0.5 ? cover * 0.8 : Math.max(cover, bare * 0.2 * smooth(-0.35, 0.5, edge)); // بعد الموس يبقى ظل خفيف، والتنعيم يشيله
   }
 
   draw(i) { this.#card(i); (this.cardsTouched ??= new Set()).add(i); for (const k of this.cellVerts[i]) (this.touched ??= new Set()).add(k); this.dirty = true; }
@@ -776,7 +781,7 @@ const BLOB_MAT = (() => { const c = document.createElement('canvas'); c.width = 
 // العناية: لصقة الخشم، تنظيف الوجه، الماسك، الفوطة، الغسيل، الصبغة، الزيت
 //    state: رقم لكل نقطة على الوجه وكل خصلة. ونرسلها لرفيجك في الأونلاين مثل الشعر.
 // ============================================================
-const WET = { none: 0, cream: 1, mask: 2, shampoo: 1, oil: 2, gold: 3, calm: 3 }, FACE = { cream: 1, mask: 1, gold: 1 }, GOLD = new THREE.Color('#b8832a'), CREAM = new THREE.Color('#f1fbf6'), MASK = new THREE.Color('#0d0e11');
+const WET = { none: 0, cream: 1, mask: 2, shampoo: 1, oil: 2, gold: 3, calm: 3, smooth: 4 }, FACE = { cream: 1, mask: 1, gold: 1 }, GOLD = new THREE.Color('#b8832a'), CREAM = new THREE.Color('#f1fbf6'), MASK = new THREE.Color('#0d0e11');
 const SKIN_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.38, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const STRIP_MAT = std('#f7f7f4', 0.75, 0, { side: THREE.DoubleSide }), TOWEL_MAT = std('#f5f1e8', 0.95, 0, { side: THREE.DoubleSide }), SUDS_MAT = std('#ffffff', 0.35), OIL_MAT = std('#e0a63c', 0.12, 0, { transparent: true, opacity: 0.75 });
 
@@ -803,36 +808,37 @@ class Care {
     if (this.on) return this; this.on = true; const p = this.p, f = this.face = facePatch(p.who.man, p.body.geometry), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(f.pos.slice(), 3)); g.setAttribute('normal', new THREE.BufferAttribute(f.nor, 3)); this.col = new Float32Array(f.n * 4); g.setAttribute('color', new THREE.BufferAttribute(this.col, 4)); g.setIndex(f.idx);
     this.skin = new THREE.Mesh(g, SKIN_MAT); this.skin.renderOrder = 2; this.skin.frustumCulled = false; this.skin.visible = false; this.wet = new Uint8Array(f.n);
     headMap = p.hair.map; this.edge = f.edge.map((e, i) => { if (!p.who.beard || !e) return e; const x = f.pos[i * 3], y = f.pos[i * 3 + 1], z = f.pos[i * 3 + 2], l = Math.hypot(x, y, z), [el, az] = angles(x / l, y / l, z / l); return Math.min(e, clamp((-beardEdge(el, az) - 7 * smooth(24, 42, az) + 2) / 4, 0, 1)); }); this.use = f.use.filter(i => this.edge[i] > 0.25); this.all = this.edge.map((e, i) => e > 0.02 ? i : -1).filter(i => i >= 0); /* اللحية ما ندهنها */
-    this.hair = new Uint8Array(p.hair.count); this.dye = p.hair.dye = new Uint8Array(p.hair.count); p.hair.dyeColor = new THREE.Color(DYES[p.who.dye || 0][1]);
+    this.hair = p.hair.smooth = new Uint8Array(p.hair.count); this.dye = p.hair.dye = new Uint8Array(p.hair.count); p.hair.dyeColor = new THREE.Color(DYES[p.who.dye || 0][1]);
     this.stripMesh = new THREE.Mesh(f.strip, STRIP_MAT); this.towelMesh = new THREE.Mesh(f.towel, TOWEL_MAT); for (const m of [this.stripMesh, this.towelMesh]) { m.visible = false; m.castShadow = m.receiveShadow = true; m.userData.y = 0; } if (p.who.beard) { this.towelMesh.scale.set(1.13, 1.13, 1.13); this.towelMesh.position.y = this.towelMesh.userData.y = 0.0065; }
     this.suds = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), SUDS_MAT, 1600); this.suds.count = 0; this.suds.frustumCulled = false; this.group.add(this.skin, this.stripMesh, this.towelMesh, this.suds); return this;
   }
   /** نقاط الوجه اللي تحت المؤشر بالضبط، على الجهة اللي قدامك. */
   underPen(ray, r) { const o = ray.origin, d = ray.direction, f = this.face, near = []; let first = 9; for (const i of this.all) { const x = f.pos[i * 3] - o.x, y = f.pos[i * 3 + 1] - o.y, z = f.pos[i * 3 + 2] - o.z, t = x * d.x + y * d.y + z * d.z; if (x * x + y * y + z * z - t * t > r * r || f.nor[i * 3] * d.x + f.nor[i * 3 + 1] * d.y + f.nor[i * 3 + 2] * d.z > 0.15) continue; near.push([i, t]); if (t < first) first = t; } return near.filter(n => n[1] < first + 0.045).map(n => n[0]); }
   set(what, i, on) { // يغيّر نقطة وحدة، ويرجع صح إذا تغيرت
-    const list = what === 'dye' ? this.dye : FACE[what] ? this.wet : this.hair, v = on ? what === 'dye' ? 1 : WET[what] : 0; if (list[i] === v || !on && what !== 'dye' && list[i] !== WET[what]) return false; list[i] = v; what === 'dye' ? this.p.hair.draw(i) : this[list === this.wet ? 'faceDirty' : 'sudsDirty'] = true; return true;
+    const list = what === 'dye' ? this.dye : FACE[what] ? this.wet : this.hair, v = on ? what === 'dye' ? 1 : WET[what] : 0; if (list[i] === v || !on && what !== 'dye' && list[i] !== WET[what]) return false; list[i] = v; what === 'dye' || what === 'smooth' ? this.p.hair.draw(i) : this[list === this.wet ? 'faceDirty' : 'sudsDirty'] = true; return true;
   }
   setDye(c) { this.p.who.dye = c; this.p.hair.dyeColor = new THREE.Color(DYES[c][1]); if (this.on) this.p.hair.redraw(); }
   dyeAll() { for (const i of this.targets('dye')) this.dye[i] = 1; }
-  targets(what) { const h = this.p.hair; return FACE[what] ? this.use : (this[what + 'List'] ??= Array.from({ length: h.count }, (_, i) => i).filter(i => what === 'oil' ? h.region[i] === BEARD : h.region[i] < BEARD)); }
+  targets(what) { const h = this.p.hair; return FACE[what] ? this.use : (this[what + 'List'] ??= Array.from({ length: h.count }, (_, i) => i).filter(i => this.fits(what, i))); }
+  fits(what, i) { const g = this.p.hair.region[i]; return what === 'oil' ? g === BEARD : what === 'smooth' ? g >= BEARD && this.p.who.style.t[g]?.mm === 0 : g < BEARD; }
   share(what) { const t = this.targets(what), list = what === 'dye' ? this.dye : FACE[what] ? this.wet : this.hair, v = what === 'dye' ? 1 : WET[what]; let k = 0; for (const i of t) if (list[i] === v) k++; return t.length ? k / t.length : 1; }
   update(dt) {
     if (!this.on) return; if (this.faceDirty) { this.faceDirty = false; const c = this.col, pos = this.skin.geometry.attributes.position, f = this.face; let any = false; for (let i = 0; i < f.n; i++) { const w = this.wet[i]; if (w) { any = true; const k = w === 1 ? CREAM : w === 3 ? GOLD : MASK; c[i * 4] = k.r; c[i * 4 + 1] = k.g; c[i * 4 + 2] = k.b; } c[i * 4 + 3] = w ? this.edge[i] * (w === 1 ? 0.96 : 0.99) : 0; const up = w === 1 ? 0.0012 + 0.0022 * this.p.hair.hash(i) : 0; for (let q = 0; q < 3; q++) pos.array[i * 3 + q] = f.pos[i * 3 + q] + f.nor[i * 3 + q] * up; } this.skin.visible = any; this.skin.geometry.attributes.color.needsUpdate = pos.needsUpdate = true; }
-    if (this.sudsDirty) { this.sudsDirty = false; const h = this.p.hair, d = new THREE.Object3D(); let k = 0, oil = false; for (let i = 0; i < h.count && k < 1600; i++) { const v = this.hair[i]; if (!v || v === 3) continue; oil = v === 2; const a = h.hash(i), L = h.len[i]; h.at(i, Math.min(L, 26) * (0.35 + 0.5 * a), d.position); d.position.addScaledVector(A.fromArray(h.normal, i * 3), oil ? Math.min(L, 12) * 0.0007 : 0.004 + a * 0.005 + Math.min(L, 15) * 0.0004); d.scale.setScalar(oil ? 0.0016 + a * 0.001 : 0.0062 + a * 0.0058); d.updateMatrix(); this.suds.setMatrixAt(k++, d.matrix); } this.suds.material = oil ? OIL_MAT : SUDS_MAT; this.suds.count = k; this.suds.instanceMatrix.needsUpdate = true; }
+    if (this.sudsDirty) { this.sudsDirty = false; const h = this.p.hair, d = new THREE.Object3D(); let k = 0, oil = false; for (let i = 0; i < h.count && k < 1600; i++) { const v = this.hair[i]; if (!v || v > 2) continue; oil = v === 2; const a = h.hash(i), L = h.len[i]; h.at(i, Math.min(L, 26) * (0.35 + 0.5 * a), d.position); d.position.addScaledVector(A.fromArray(h.normal, i * 3), oil ? Math.min(L, 12) * 0.0007 : 0.004 + a * 0.005 + Math.min(L, 15) * 0.0004); d.scale.setScalar(oil ? 0.0016 + a * 0.001 : 0.0062 + a * 0.0058); d.updateMatrix(); this.suds.setMatrixAt(k++, d.matrix); } this.suds.material = oil ? OIL_MAT : SUDS_MAT; this.suds.count = k; this.suds.instanceMatrix.needsUpdate = true; }
     this.stripMesh.visible = this.strip === 1; this.towelMesh.visible = this.towel === 1;
     if (this.towel === 1 && Math.random() < dt * 14) { A.set(rand(-0.05, 0.05), -0.02, 0.11); this.p.head.localToWorld(A); steam.add(A, V(rand(-0.03, 0.03), rand(0.08, 0.16), 0.03), rand(0.02, 0.05)); }
-    if (this.absorb > 0 && (this.absorb -= dt) <= 0) { this.hair.fill(0); this.sudsDirty = true; }
+    if (this.absorb > 0 && (this.absorb -= dt) <= 0) { this.hair.forEach((v, i) => { if (v === 2) this.hair[i] = 0; }); this.sudsDirty = true; }
   }
   /** كل الخدمات مرة وحدة: للموظف، ولصورة المطلوب. */
   finishAll(look) { for (const j of this.jobs) { if (j.s.id === 'dye') { this.open(); this.dyeAll(); this.p.hair.redraw(); } j.done = true; } if (this.on && !look) { this.wet.fill(0); this.hair.fill(0); this.strip = this.strip ? 2 : 0; this.towel = this.towel ? 2 : 0; this.faceDirty = this.sudsDirty = true; } }
   // ---------- الأونلاين ----------
   flat() { const n = this.face.n, c = this.p.hair.count, out = new Uint8Array(n + c * 2 + 2); out.set(this.wet); out.set(this.hair, n); out.set(this.dye, n + c); out[n + c * 2] = this.strip; out[n + c * 2 + 1] = this.towel; return out; }
-  put(i, v) { this.open(); const n = this.face.n, c = this.p.hair.count; if (i < n) { this.wet[i] = v; this.faceDirty = true; } else if (i < n + c) { this.hair[i - n] = v; this.sudsDirty = true; } else if (i < n + c * 2) { this.dye[i - n - c] = v; this.p.hair.draw(i - n - c); } else if (i === n + c * 2) this.strip = v; else if (i === n + c * 2 + 1) this.towel = v; }
+  put(i, v) { this.open(); const n = this.face.n, c = this.p.hair.count; if (i < n) { this.wet[i] = v; this.faceDirty = true; } else if (i < n + c) { const was = this.hair[i - n]; this.hair[i - n] = v; this.sudsDirty = true; if (v === 4 || was === 4) this.p.hair.draw(i - n); } else if (i < n + c * 2) { this.dye[i - n - c] = v; this.p.hair.draw(i - n - c); } else if (i === n + c * 2) this.strip = v; else if (i === n + c * 2 + 1) this.towel = v; }
   dispose() { this.group.removeFromParent(); if (this.on) { this.skin.geometry.dispose(); this.suds.dispose(); } }
 }
 
 // ---------- أداة في إيد الحلاق: لرفيجك وللموظفين ----------
-const GRIP = { sponge: 0.1, towel: 0.1, strip: 0.08, dropper: 0.13, scissors: 0.165, razor: 0.17, roller: 0.1 }; // وين يمسكها من الطرف
+const GRIP = { sponge: 0.1, towel: 0.1, strip: 0.08, dropper: 0.13, scissors: 0.165, razor: 0.17, roller: 0.1, shaver: 0.1 }; // وين يمسكها من الطرف
 function cloneTool(k) { const m = toolModels.all[k]; if (!m) return null; const g = new THREE.Group(), c = m.clone(true); c.visible = true; g.add(c); g.scale.setScalar(1.2); return g; }
 /** يمسك أداة في مكانها الحقيقي ويوصل إيده لها. */
 function holdTool(p, kind, pos, quat, dt) {
@@ -975,6 +981,54 @@ const STATIONS = {
   spa: { item: 'bed', seats: [[-8.3, 1.35], [-8.3, 2.65]], rot: Math.PI / 2, seatY: 0.62, via: [[-1.2, 0.05], [-3.75, -0.2], [-3.85, -1.93], [-5.4, -1.8], [-5.9, -1.4], [-5.9, 1.0]] },
   care: { item: 'glam', seats: [[8.3, -0.55], [8.3, 1.0]], rot: -Math.PI / 2, seatY: 0.62, via: [[2.9, 0.5], [2.95, 2.55], [5.3, 2.6]] }
 };
+// ============================================================
+// أصوات الأدوات: نبنيها من حركتها الحقيقية
+//    الماكينة: الشفرة تروح وترجع 106 مرة في الثانية، وكل مرة تضرب وتهز الجسم. والشعر لما ينقص يطقطق.
+//    المقص: الشفرتين يحتكون، يقصون الخصلة، ويسكرون بنقرة معدن.
+//    إذا عندك تسجيل حقيقي، حطه في SOUND_FILES (mp3 base64) وياخذ مكانه.
+// ============================================================
+const SOUND_FILES = {};
+const SFX = (() => {
+  /** رنين: كل جسم له ترددات خاصة فيه يرن عليها. */
+  const ring = (out, SR, modes, hits, loop) => { const n = out.length; for (const [f, decay, amp, side = 1] of modes) { const r = Math.exp(-1 / (decay * SR)), a1 = 2 * r * Math.cos(2 * Math.PI * f / SR), a2 = -r * r, g = amp * Math.sin(2 * Math.PI * f / SR); let y1 = 0, y2 = 0; const passes = loop ? 2 : 1; for (let p = 0; p < passes; p++) for (let i = 0; i < n; i++) { const h = hits[i], y = a1 * y1 + a2 * y2 + (h < 0 ? h * side : h) * g; y2 = y1; y1 = y; if (p === passes - 1) out[i] += y; } } return out; };
+  /** فلتر عادي (biquad). على اللوب نمشيه مرتين عشان ما تطلع نقرة عند الوصلة. */
+  const filt = (x, SR, type, f, q = 0.7, loop) => { const w = 2 * Math.PI * f / SR, c = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al, b = type === 'lp' ? [(1 - c) / 2, 1 - c, (1 - c) / 2] : type === 'hp' ? [(1 + c) / 2, -1 - c, (1 + c) / 2] : [al, 0, -al], y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let p = 0; p < (loop ? 2 : 1); p++) for (let i = 0; i < x.length; i++) { const v = (b[0] * x[i] + b[1] * x1 + b[2] * x2 + 2 * c * y1 - (1 - al) * y2) / a0; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+  const noise = (n, r) => Float32Array.from({ length: n }, () => r() * 2 - 1), level = (x, rms, peak = 0.95) => { let s = 0, m = 0; for (const v of x) { s += v * v; m = Math.max(m, Math.abs(v)); } const g = Math.min(rms / Math.sqrt(s / x.length || 1), 1e9); for (let i = 0; i < x.length; i++) x[i] = peak * Math.tanh(x[i] * g / peak); void m; return x; };
+  /** جسم حقيقي يرن على ترددات وايد متقاربة، مو على كم نغمة. */
+  const body = (n, lo, hi, d0, d1, amp, seed) => { const r = seeded(seed); return Array.from({ length: n }, (_, i) => { const t = (i + rand(-0.38, 0.38, r)) / (n - 1), f = lo * (hi / lo) ** clamp(t, 0, 1); return [f, mix(d0, d1, clamp(t, 0, 1)) * rand(0.7, 1.3, r), amp(clamp(t, 0, 1)) * rand(0.55, 1.35, r), rand(0.55, 1, r)]; }); };
+  /** موتور يهز شفرة: f0 كم مرة في الثانية، والباقي طبيعة الجسم. */
+  function motor(SR, { f0, sec, modes, rasp, raspBand, hum, wobble, seed }) {
+    const n = Math.round(sec * SR), cycles = Math.round(f0 * sec), r = seeded(seed), hits = new Float32Array(n), vel = new Float32Array(n), out = new Float32Array(n); // عدد الدورات صحيح، فاللوب يوصل بعضه
+    const w1 = 2 + Math.floor(r() * 2), w2 = 5 + Math.floor(r() * 3), ph = i => cycles * i / n + wobble * (Math.sin(2 * Math.PI * w1 * i / n) + 0.5 * Math.sin(2 * Math.PI * w2 * i / n + 1)); let last = Math.floor(ph(0) * 2);
+    for (let i = 0; i < n; i++) { const p = ph(i), k = Math.floor(p * 2); vel[i] = Math.abs(Math.cos(2 * Math.PI * p)); if (k !== last) { last = k; const a = (k % 2 ? -0.72 : 1) * (0.78 + 0.44 * r()), at = i + Math.floor(r() * 9); hits[at % n] += a; hits[(at + 1) % n] += a * 0.6; hits[(at + Math.round(SR * 0.00055)) % n] -= a * 0.45; } out[i] += hum * (Math.sin(2 * Math.PI * p) + 0.55 * Math.sin(4 * Math.PI * p + 0.6) + 0.3 * Math.sin(6 * Math.PI * p + 1.9) + 0.16 * Math.sin(8 * Math.PI * p)); }
+    ring(out, SR, modes, hits, true); const hiss = filt(filt(noise(n, r), SR, 'hp', raspBand[0], 0.7, true), SR, 'lp', raspBand[1], 0.7, true); for (let i = 0; i < n; i++) out[i] += hiss[i] * rasp * (0.25 + 0.75 * vel[i] ** 1.5); return level(out, 0.2);
+  }
+  const make = {
+    clippers: SR => motor(SR, { f0: 106, sec: 2.4, seed: 7, hum: 0.3, wobble: 0.05, rasp: 2.4, raspBand: [2600, 10500], modes: body(26, 190, 9800, 0.0052, 0.0008, q => 0.42 + 2.1 * q, 71) }),
+    shaver: SR => motor(SR, { f0: 178, sec: 2.4, seed: 21, hum: 0.14, wobble: 0.035, rasp: 2.6, raspBand: [3300, 12500], modes: body(22, 330, 11000, 0.0034, 0.0006, q => 0.22 + 3 * q, 88) }),
+    /** الشعر وهو ينقص تحت الماكينة: طقطقة وايد صغيرة ورا بعض. */
+    crunch: SR => { const n = Math.round(2.1 * SR), r = seeded(33), x = new Float32Array(n); for (let k = 0; k < 1500; k++) { const at = Math.floor(r() * n), len = Math.floor(SR * rand(0.0006, 0.0035, r)), a = rand(0.15, 1, r) ** 2.2; for (let i = 0; i < len; i++) x[(at + i) % n] += a * (r() * 2 - 1) * Math.exp(-4 * i / len); } const y = filt(filt(x, SR, 'hp', 1500, 0.7, true), SR, 'bp', 3900, 0.45, true); return level(y, 0.15); },
+    /** الموس على الجلد: كشط ناعم مع حبات الشعر. */
+    scrape: SR => { const n = Math.round(1.7 * SR), r = seeded(51), base = filt(noise(n, r), SR, 'bp', 3300, 0.55, true), x = new Float32Array(n); for (let k = 0; k < 420; k++) { const at = Math.floor(r() * n), len = Math.floor(SR * rand(0.0008, 0.004, r)), a = rand(0.3, 1.6, r); for (let i = 0; i < len; i++) x[(at + i) % n] += a * (r() * 2 - 1) * Math.exp(-3.5 * i / len); } const g = filt(x, SR, 'bp', 5200, 0.6, true); let e = 0; for (let p = 0; p < 2; p++) for (let i = 0; i < n; i++) { e += ((0.55 + 0.45 * Math.sin(2 * Math.PI * 9 * i / n) * Math.sin(2 * Math.PI * 23 * i / n)) - e) * 0.002; if (p) g[i] = g[i] * 1.4 + base[i] * e; } return level(g, 0.13); }
+  };
+  /** قصة مقص وحدة. كل مرة شكل، عشان ما يتكرر نفس الصوت. */
+  function snip(SR, k) {
+    const r = seeded(90 + k * 13), close = rand(0.062, 0.085, r), n = Math.round(SR * 0.3), hits = new Float32Array(n), shh = noise(n, r), a = new Float32Array(n), out = new Float32Array(n), c = Math.round(close * SR), tune = rand(0.94, 1.07, r);
+    for (let i = 0; i < c + SR * 0.004; i++) { const t = i / c, env = Math.min(1, t * 9) * (0.22 + 0.78 * t ** 2.2) * (t > 1 ? Math.exp(-(t - 1) * 40) : 1), tooth = 0.6 + 0.4 * Math.sin(2 * Math.PI * (120 + 260 * t) * i / SR); a[i] = shh[i] * env * tooth; } // الشفرة تنزلق على الشفرة
+    const lo = filt(a, SR, 'bp', 3400 * tune, 0.9), hi = filt(filt(a, SR, 'hp', 5200, 0.7), SR, 'lp', 12000, 0.7); for (let i = 0; i < n; i++) { const t = Math.min(1, i / c); out[i] += lo[i] * (1.5 - t) + hi[i] * (0.35 + 1.0 * t); if (i < c && r() < 0.0011 + 0.004 * t) hits[i] += rand(0.05, 0.2, r) * (r() < 0.5 ? -1 : 1); }
+    for (let q = 0; q < 16; q++) { const at = Math.floor(c * rand(0.25, 0.96, r)), len = Math.floor(SR * rand(0.001, 0.0035, r)), g = rand(0.25, 0.9, r); let y = 0; for (let i = 0; i < len; i++) { y += ((r() * 2 - 1) - y) * 0.55; out[at + i] += y * g * Math.exp(-4 * i / len); } } // خصلة الشعر تنقص
+    hits[c] += 1.15; hits[c + 1] -= 0.4; hits[c + Math.round(SR * 0.0021)] += 0.42; hits[c + Math.round(SR * 0.0075)] += 0.13; // يسكر
+const hit = filt(noise(n, r), SR, 'hp', 1400, 0.7); for (let i = 0; i < SR * 0.012; i++) out[c + i] += hit[i] * 0.95 * Math.exp(-i / (SR * 0.0022)); // نقرة التسكيرة
+    ring(out, SR, [[610 * tune, 0.003, 1.3], ...body(15, 1500 * tune, 12500, 0.0075, 0.0028, q => 0.62 - 0.3 * q, 300 + k)], hits); let m = 0; for (const v of out) m = Math.max(m, Math.abs(v)); for (let i = 0; i < n; i++) out[i] = out[i] / m * 0.85 * Math.min(1, (n - i) / (SR * 0.02)); return out;
+  }
+  /** فتحة المقص قبل القصة: احتكاك خفيف. */
+  function open(SR) { const r = seeded(140), n = Math.round(SR * 0.07), x = noise(n, r); for (let i = 0; i < n; i++) { const t = i / n; x[i] *= Math.sin(Math.PI * t) ** 1.5 * (0.7 + 0.3 * Math.sin(2 * Math.PI * 210 * i / SR)); } return level(filt(x, SR, 'bp', 4700, 0.8), 0.05); }
+  /** زر التشغيل. */
+  function click(SR) { const n = Math.round(SR * 0.05), h = new Float32Array(n), o = new Float32Array(n); h[2] = 1; h[Math.round(SR * 0.004)] = -0.6; ring(o, SR, [[980, 0.003, 1], [2400, 0.002, 1], [5100, 0.001, 0.7]], h); return level(o, 0.08); }
+  /** صدى غرفة صغيرة. */
+  function room(SR) { const r = seeded(5), n = Math.round(SR * 0.32), x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = (r() * 2 - 1) * Math.exp(-i / (SR * 0.055)) * (i < SR * 0.004 ? 0 : 1); for (const [t, g] of [[0.0058, 0.5], [0.0092, -0.42], [0.0141, 0.33], [0.0203, -0.25]]) x[Math.round(t * SR)] += g * 6; const y = filt(x, SR, 'lp', 5200); let e = 0; for (const v of y) e += v * v; for (let i = 0; i < n; i++) y[i] *= 0.7 / Math.sqrt(e); return y; }
+  return { make, snip, open, click, room, SNIPS: 7 };
+})();
 
 // ============================================================
 // 4) المحل والشارع
@@ -1162,7 +1216,7 @@ function readHair(p, d) {
 }
 // العناية (رغوة، ماسك، صبغة، لصقة) بنفس الطريقة
 function sendCare(p) { const c = p.care; if (!c.on || p.hair.job) return; const now = c.flat(), old = p.sentCare?.length === now.length ? p.sentCare : new Uint8Array(now.length); let d = []; for (let i = 0; i < now.length; i++) if (now[i] !== old[i]) { d.push(i, now[i]); if (d.length >= 2400) { tell({ t: 'care', id: p.id, d }); d = []; } } if (d.length) tell({ t: 'care', id: p.id, d }); p.sentCare = now; }
-function readCare(p, d) { if (p.hair.job) { (p.later ??= []).push(() => readCare(p, d)); return; } for (let k = 0; k + 1 < d.length; k += 2) p.care.put(d[k] | 0, num(d[k + 1], 0, 3) | 0); }
+function readCare(p, d) { if (p.hair.job) { (p.later ??= []).push(() => readCare(p, d)); return; } for (let k = 0; k + 1 < d.length; k += 2) p.care.put(d[k] | 0, num(d[k + 1], 0, 4) | 0); }
 
 // ---------- رفيجك في المحل ----------
 function makeAvatar(name, id) {
@@ -1451,18 +1505,29 @@ addEventListener('resize', resize);
 
 const sound = {
   on: true, wake() { if (!this.ac) { try { const a = this.ac = new (window.AudioContext || webkitAudioContext)(); this.out = a.createGain(); this.out.gain.value = 0.5; this.out.connect(a.destination); const n = a.createBuffer(1, a.sampleRate, a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = n; this.buzz(); } catch { } } this.ac?.resume?.(); },
-  buzz() { const a = this.ac, o = a.createOscillator(), o2 = a.createOscillator(), f = a.createBiquadFilter(), g = this.motor = a.createGain(); o.type = 'sawtooth'; o.frequency.value = 118; o2.type = 'square'; o2.frequency.value = 59.5; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(this.out); o.start(); o2.start(); },
-  run(v) { if (this.motor) this.motor.gain.setTargetAtTime(this.on ? v : 0, this.ac.currentTime, 0.03); },
+  buzz() { // نجهز أصوات الأدوات شوي شوي عشان ما توقف اللعبة
+    const a = this.ac, SR = a.sampleRate, buf = x => { const b = a.createBuffer(1, x.length, SR); b.copyToChannel(x, 0); return b; }; this.bus = a.createGain(); this.bus.connect(this.out); const rev = a.createConvolver(), wet = a.createGain(); rev.normalize = false; rev.buffer = buf(SFX.room(SR)); wet.gain.value = 0.5; this.bus.connect(rev).connect(wet).connect(this.out);
+    this.loops = {}; this.snips = []; const loop = (k, b) => { const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 14000; g.gain.value = 0; s.connect(f).connect(g).connect(this.bus); s.start(); this.loops[k] = { s, f, g, on: false }; };
+    const jobs = [...Object.keys(SFX.make).map(k => async () => { const file = SOUND_FILES[k]; loop(k, file ? await a.decodeAudioData(await (await fetch(file)).arrayBuffer()) : buf(SFX.make[k](SR))); }), ...Array.from({ length: SFX.SNIPS }, (_, k) => () => { this.snips.push(buf(SFX.snip(SR, k))); }), () => { this.openB = buf(SFX.open(SR)); this.clickB = buf(SFX.click(SR)); }]; const next = () => { const f = jobs.shift(); if (f) Promise.resolve(f()).catch(console.warn).then(() => setTimeout(next, 30)); }; next();
+  },
+  play(b, v, rate = 1, t = 0) { if (!this.on || !b) return; const a = this.ac, s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g).connect(this.bus); s.start(a.currentTime + t); },
+  /** الماكينة وماكينة التنعيم: load كم شعر تحتها (0 إلى 1)، الموتور يثقل والصوت ينكتم. */
+  run(kind, load = 0) {
+    if (!this.loops) return; const now = this.ac.currentTime; for (const k of ['clippers', 'shaver']) { const l = this.loops[k]; if (!l) continue; const on = this.on && k === kind; if (on !== l.on) { l.on = on; this.play(this.clickB, 0.5, k === 'shaver' ? 1.25 : 1); if (on) { l.s.playbackRate.cancelScheduledValues(now); l.s.playbackRate.setValueAtTime(0.5, now); } }
+      l.g.gain.setTargetAtTime(on ? (k === 'shaver' ? 0.3 : 0.42) * (1 + 0.12 * load) : 0, now, on ? 0.03 : 0.045); l.s.playbackRate.setTargetAtTime(on ? 1 - 0.05 * load : 0.55, now, on ? 0.045 : 0.07); l.f.frequency.setTargetAtTime(mix(14000, 6500, load), now, 0.05); }
+    const c = this.loops.crunch; if (c) { c.g.gain.setTargetAtTime(this.on && kind ? load * (kind === 'shaver' ? 0.28 : 0.6) : 0, now, 0.025); c.s.playbackRate.setTargetAtTime(kind === 'shaver' ? 1.35 : 1, now, 0.05); }
+  },
+  scrape(v) { const l = this.loops?.scrape; if (l) { l.g.gain.setTargetAtTime(this.on ? v : 0, this.ac.currentTime, 0.02); l.s.playbackRate.setTargetAtTime(0.8 + v * 0.5, this.ac.currentTime, 0.04); } },
   tone(f, d = 0.15, v = 0.2, type = 'sine', t = 0, to = f) { if (!this.ac || !this.on) return; const a = this.ac, o = a.createOscillator(), g = a.createGain(), s = a.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + d); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, s + d); o.connect(g).connect(this.out); o.start(s); o.stop(s + d + 0.02); },
   hiss(d = 0.1, v = 0.2, f = 3000, t = 0, q = 0.8) { if (!this.ac || !this.on) return; const a = this.ac, n = a.createBufferSource(), b = a.createBiquadFilter(), g = a.createGain(), s = a.currentTime + t; n.buffer = this.noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(0.0001, s + d); n.connect(b).connect(g).connect(this.out); n.start(s, Math.random() * 0.5, d + 0.02); },
-  snip() { this.hiss(0.035, 0.35, 5200, 0, 3); this.hiss(0.05, 0.4, 3600, 0.05, 4); }, bell() { this.tone(1320, 0.7, 0.12); this.tone(1760, 0.9, 0.1, 'sine', 0.12); }, cash() { [880, 1175, 1568].forEach((f, i) => this.tone(f, 0.22, 0.14, 'triangle', i * 0.07)); }, ouch() { this.tone(420, 0.25, 0.25, 'sawtooth', 0, 160); }, click() { this.tone(600, 0.05, 0.08, 'triangle'); }, sad() { this.tone(330, 0.3, 0.16, 'triangle'); this.tone(247, 0.5, 0.16, 'triangle', 0.22); }
+  snip(hair) { if (!this.snips?.length) return; let k; do k = Math.floor(Math.random() * this.snips.length); while (k === this.lastSnip && this.snips.length > 1); this.lastSnip = k; this.play(this.snips[k], hair ? 0.75 : 0.5, rand(0.96, 1.05)); this.play(this.openB, 0.5, rand(0.9, 1.1), 0.12); }, bell() { this.tone(1320, 0.7, 0.12); this.tone(1760, 0.9, 0.1, 'sine', 0.12); }, cash() { [880, 1175, 1568].forEach((f, i) => this.tone(f, 0.22, 0.14, 'triangle', i * 0.07)); }, ouch() { this.tone(420, 0.25, 0.25, 'sawtooth', 0, 160); }, click() { this.tone(600, 0.05, 0.08, 'triangle'); }, sad() { this.tone(330, 0.3, 0.16, 'triangle'); this.tone(247, 0.5, 0.16, 'triangle', 0.22); }
 };
 
 // ============================================================
 // 6) الأدوات
 // ============================================================
 const TOOLS = {
-  clippers: { name: 'ماكينة', radius: 0.019, nums: GUARD_MM.map((_, i) => i), n: 3 },
+  clippers: { name: 'ماكينة', radius: 0.019, nums: GUARDS, n: 3 },
   scissors: { name: 'مقص', radius: 0.026, nums: SCISSOR_CM, n: 5 },
   foam: { name: 'رغوة', radius: 0.022, nums: [] },
   razor: { name: 'موس', radius: 0.015, nums: [] }
@@ -1481,6 +1546,7 @@ const toolModels = (() => {
   { const o = out.towel = new THREE.Group(); part(o, new RoundedBoxGeometry(0.075, 0.018, 0.055, 4, 0.008), white, 0, 0.012, 0); part(o, new RoundedBoxGeometry(0.076, 0.006, 0.056, 3, 0.002), blue, 0, 0.012, 0); part(o, new RoundedBoxGeometry(0.06, 0.016, 0.045, 4, 0.007), white, 0, 0.027, 0); }
   { const o = out.shower = new THREE.Group(); part(o, new THREE.CylinderGeometry(0.026, 0.02, 0.014, 28), steel, 0, 0.05, 0); part(o, new THREE.CylinderGeometry(0.023, 0.023, 0.003, 28), dark, 0, 0.0425, 0); part(o, new THREE.CapsuleGeometry(0.0095, 0.085, 6, 16), steel, 0, 0.108, 0); }
   { const o = out.strip = new THREE.Group(); part(o, new RoundedBoxGeometry(0.045, 0.0015, 0.016, 3, 0.0007), white, 0, 0.004, 0); }
+  { const o = out.shaver = new THREE.Group(); for (const k of [-1, 1]) { const f = part(o, new THREE.CapsuleGeometry(0.0058, 0.03, 6, 18), steel, 0, 0.0062, k * 0.0062); f.rotation.z = Math.PI / 2; } part(o, new RoundedBoxGeometry(0.047, 0.012, 0.027, 3, 0.004), dark, 0, 0.015, 0); part(o, new RoundedBoxGeometry(0.049, 0.003, 0.029, 2, 0.001), gold, 0, 0.022, 0); part(o, new RoundedBoxGeometry(0.044, 0.1, 0.027, 4, 0.0115), black, 0, 0.074, 0); part(o, new RoundedBoxGeometry(0.014, 0.024, 0.005, 3, 0.002), blue, 0, 0.066, 0.0125); }
   { const o = out.roller = new THREE.Group(); part(o, new THREE.CapsuleGeometry(0.011, 0.03, 6, 20), std('#e0b48a', 0.35), 0, 0.012, 0).rotation.z = Math.PI / 2; for (let i = -1; i < 2; i++) part(o, new THREE.TorusGeometry(0.0125, 0.0022, 8, 24), gold, i * 0.013, 0.012, 0).rotation.y = Math.PI / 2; for (const k of [-1, 1]) part(o, new THREE.CylinderGeometry(0.002, 0.002, 0.036, 8), gold, k * 0.017, 0.034, 0).rotation.z = k * 0.75; part(o, new THREE.CapsuleGeometry(0.0085, 0.06, 6, 16), wood, 0, 0.09, 0); }
   for (const k in out) { out[k].visible = false; g.add(out[k]); } g.scale.setScalar(0.82); scene.add(g); g.all = out; return g;
 })();
@@ -1527,18 +1593,18 @@ function useTool(x, y, dt, move) {
   const c = game.client, h = c.hair, t = game.tool, a = aim(x, y, t === 'scissors'); if (!a) return; if (t === 'svc') return useService(a, dt);
   let cutMm = 0, cells = 0, sample = -1; const chop = (i, floor, max) => { const v = h.cut(i, floor, max); if (v > 0.05) { cutMm += v; cells++; sample = i; } };
   if (t === 'clippers') { const speed = 380 * (1 + 0.7 * game.up.motor) * dt; const mm = GUARD_MM[TOOLS.clippers.n], cells = a.cells(); for (const i of cells) if (!h.foam[i]) chop(i, h.floorFor(i, mm), speed + h.len[i] * 4 * dt); for (const [i, arc] of a.over()) if (!h.foam[i]) chop(i, Math.max(arc, h.target[i], mm), speed + h.len[i] * 4 * dt); }
-  if (t === 'scissors' && pen.snip <= 0) { pen.snip = 0.14; sound.snip(); pen.open = 1; const floor = TOOLS.scissors.n * 10; const u = a.n && (a.skin || a.p).clone().normalize(), here = regionAt(u.x, u.y, u.z, c.who); for (const i of a.cells()) if (h.region[i] < BEARD) chop(i, h.region[i] === here || !here ? h.floorFor(i, floor) : Math.max(floor, h.target[i]), Math.max(8, (h.len[i] - floor) * 0.6)); }
+  if (t === 'scissors' && pen.snip <= 0) { pen.snip = 0.19; pen.open = 1; const floor = TOOLS.scissors.n * 10; const u = a.n && (a.skin || a.p).clone().normalize(), here = regionAt(u.x, u.y, u.z, c.who); for (const i of a.cells()) if (h.region[i] < BEARD) chop(i, h.region[i] === here || !here ? h.floorFor(i, floor) : Math.max(floor, h.target[i]), Math.max(11, (h.len[i] - floor) * 0.75)); sound.snip(cells); }
   if (t === 'foam') { let ch = false; for (const i of a.cells()) if (!h.foam[i] && h.region[i] >= BEARD) { h.foam[i] = 1; ch = true; } if (ch) { drawFoam(); if (Math.random() < 0.3) sound.hiss(0.06, 0.08, 1500); } }
   if (t === 'razor') {
     const list = a.cells(); let wet = 0, long = 0, ch = false;
     for (const i of list) { if (game.section === EDGE && h.region[i] !== EDGE) { if (h.foam[i]) { h.foam[i] = 0; ch = true; } continue; } if (h.len[i] > 22) { long++; continue; } if (h.foam[i]) { wet++; h.foam[i] = 0; ch = true; } chop(i, 0, 999); }
     for (const [i, arc] of a.over()) if (h.region[i] >= BEARD && h.len[i] <= 22) chop(i, Math.max(arc, h.target[i]), 999);
-    if (ch) drawFoam(); if (cells && Math.random() < 0.35) sound.hiss(0.09, 0.12, 6500, 0, 2); if (long > list.length / 2 && long) toast('الشعر طويل على الموس، قصّره بالماكينة أول');
+    if (ch) drawFoam(); if (move) pen.scrape = Math.max(pen.scrape || 0, clamp(move / Math.max(dt, 0.004) / 0.5, 0.12, 1) * (cells || wet ? 0.75 : 0.22)); if (long > list.length / 2 && long) toast('الشعر طويل على الموس، قصّره بالماكينة أول');
     const safe = (cells && !wet ? 0.4 : 0.85) * (1 + 0.45 * game.up.blade); // السرعة العالية تجرح، وبدون رغوة أسهل بعد
     if (move && cells && pen.nickWait <= 0 && move / Math.max(dt, 0.004) > safe) { pen.nickWait = 1.4; c.nickCount = (c.nickCount || 0) + 1; c.nick(a.p, a.n); game.shake = 0.25; sound.ouch(); toast(pick(['آخ! شوي شوي!', 'آي! جرحتني!', 'انتبه يا معلم!']), true); }
   }
   if (cells) {
-    game.touched = true; for (let k = 0, many = Math.min(3, 1 + (cutMm / 60 | 0)); k < many; k++) { h.at(sample, h.len[sample], A); c.head.localToWorld(A); B.copy(a.n).transformDirection(c.head.matrixWorld); clippings.add(A, V(B.x * 0.45 + rand(-0.2, 0.2), rand(0, 0.35), B.z * 0.45 + rand(-0.2, 0.2)), V(0.28, clamp(cutMm / cells / 1000, 0.005, 0.026), 0.28), 9999, h.base); }
+    game.touched = true; if (t === 'clippers') pen.load = Math.max(pen.load || 0, clamp(cells / 9, 0.25, 1)); for (let k = 0, many = Math.min(3, 1 + (cutMm / 60 | 0)); k < many; k++) { h.at(sample, h.len[sample], A); c.head.localToWorld(A); B.copy(a.n).transformDirection(c.head.matrixWorld); clippings.add(A, V(B.x * 0.45 + rand(-0.2, 0.2), rand(0, 0.35), B.z * 0.45 + rand(-0.2, 0.2)), V(0.28, clamp(cutMm / cells / 1000, 0.005, 0.026), 0.28), 9999, h.base); }
   }
 }
 // ---------- الخدمات: لصقة، تنظيف وجه، غسيل، صبغة ----------
@@ -1546,28 +1612,28 @@ const job = () => game.tool === 'svc' ? game.client?.care.jobs[game.svc] : null,
 function useService(a, dt) {
   const p = game.client, c = p.care, j = job(), s = stepOf(j); if (!s || s.do === 'wait') return; game.touched = true; const move = pen.lastS ? Math.min(0.05, a.p.distanceTo(pen.lastS)) : 0; pen.lastS = a.p.clone(); const face = FACE[s.what];
   if (s.do === 'paint' || s.do === 'wipe') {
-    const on = s.do === 'paint', r = a.radius, near = face ? c.underPen(local, r) : a.cells().filter(i => s.what === 'oil' ? p.hair.region[i] === BEARD : p.hair.region[i] < BEARD); let n = 0; for (const i of near) if (c.set(s.what, i, on)) n++;
-    if (n && s.what === 'calm') { if (Math.random() < 0.08) sound.tone(pick([262, 330, 392, 440]), 1.2, 0.05); } else if (n && Math.random() < 0.3) sound.hiss(on ? 0.07 : 0.1, 0.09, s.tool === 'shower' ? 1800 : 2600, 0, 1.4);
+    const on = s.do === 'paint', r = a.radius, near = face ? c.underPen(local, r) : a.cells().filter(i => c.fits(s.what, i)); let n = 0; for (const i of near) if (c.set(s.what, i, on)) n++; if (s.what === 'smooth') { let wet = 0; for (const i of near) if (p.hair.foam[i]) { p.hair.foam[i] = 0; wet = 1; } if (wet) drawFoam(); }
+    if (s.what === 'smooth') { if (n) pen.load = clamp(n / 8, 0.2, 0.8); } else if (n && s.what === 'calm') { if (Math.random() < 0.08) sound.tone(pick([262, 330, 392, 440]), 1.2, 0.05); } else if (n && Math.random() < 0.3) sound.hiss(on ? 0.07 : 0.1, 0.09, s.tool === 'shower' ? 1800 : 2600, 0, 1.4);
     if (s.tool === 'shower') { A.copy(a.p).applyMatrix4(p.head.matrixWorld); B.copy(a.n).transformDirection(p.head.matrixWorld); for (let k = 0; k < 2; k++) mist.add(V(A.x + B.x * 0.05 + rand(-0.02, 0.02), A.y + B.y * 0.05, A.z + B.z * 0.05 + rand(-0.02, 0.02)), V(-B.x * 0.5 + rand(-0.15, 0.15), -B.y * 0.5 - 0.2, -B.z * 0.5 + rand(-0.15, 0.15)), V(1, 1, 1).multiplyScalar(rand(0.0012, 0.0026)), rand(0.25, 0.6), WATER, 3); }
-    j.v = on ? c.share(s.what) : 1 - c.share(s.what); if (j.v > (face ? 0.88 : 0.9)) { for (const i of face ? c.all : c.targets(s.what)) c.set(s.what, i, on); if (s.what === 'calm') c.hair.fill(0); nextStep(j); }
+    j.v = on ? c.share(s.what) : 1 - c.share(s.what); if (j.v > (face ? 0.88 : 0.9)) { for (const i of face ? c.all : c.targets(s.what)) c.set(s.what, i, on); if (s.what === 'calm') c.hair.forEach((v, i) => { if (v === 3) c.hair[i] = 0; }); if (s.what === 'smooth') { p.hair.foam.fill(0); drawFoam(); } nextStep(j); }
   } else if (s.do === 'put') { const d = s.what === 'strip' ? a.p.distanceTo(c.face.nose) : a.skin.z > 0.02 ? 0 : 1; if (d < 0.034) { c[s.what] = 1; sound.hiss(0.12, 0.2, 900); nextStep(j); } }
   else if (s.do === 'peel') { const m = c[s.what + 'Mesh'], at = s.what === 'strip' ? c.face.nose : A.set(0, -0.05, 0.09); if (a.p.distanceTo(at) < 0.075) { j.v = Math.min(1, j.v + move * (s.what === 'strip' ? 7 : 9)); m.position.z = j.v * 0.014; m.position.y = m.userData.y - j.v * 0.004; if (move > 0.001 && Math.random() < 0.4) sound.hiss(0.05, 0.12, 5200, 0, 3); }
     if (j.v >= 1) { c[s.what] = 2; m.position.set(0, m.userData.y, 0); if (s.what === 'strip') { p.wince = 0.7; game.shake = 0.12; sound.hiss(0.12, 0.35, 4200, 0, 2); toast('آخ! بس نظيف'); } nextStep(j); } }
 }
 const WATER = new THREE.Color('#bfe3f5');
-function nextStep(j) { pen.lastS = null; j.step++; j.t = j.v = 0; sound.tone(1175, 0.16, 0.1, 'triangle'); if (j.step >= j.s.steps.length) { j.done = true; if (j.s.id === 'oil') game.client.care.absorb = 2.2; sound.tone(1760, 0.3, 0.1, 'triangle', 0.09); if (j.s.id !== 'strip') toast({ face: 'وجهه صار يلمع', mask: 'بشرته صارت ناعمة', towel: 'ارتاح وايد', wash: 'شعره نظيف وريحته حلوة', dye: 'اللون طالع حلو', oil: 'لحيته صارت تلمع', steam: 'وجهه صار منوّر', gold: 'يلمع مثل الذهب', massage: 'راح التعب كله' }[j.s.id]); pen.down = false; } if (barMode === 'svc') drawSvcBar(); svcRows(); svcHint(); }
+function nextStep(j) { pen.lastS = null; j.step++; j.t = j.v = 0; sound.tone(1175, 0.16, 0.1, 'triangle'); if (j.step >= j.s.steps.length) { j.done = true; if (j.s.id === 'oil') game.client.care.absorb = 2.2; sound.tone(1760, 0.3, 0.1, 'triangle', 0.09); if (j.s.id !== 'strip') toast({ face: 'وجهه صار يلمع', mask: 'بشرته صارت ناعمة', towel: 'ارتاح وايد', wash: 'شعره نظيف وريحته حلوة', dye: 'اللون طالع حلو', oil: 'لحيته صارت تلمع', steam: 'وجهه صار منوّر', gold: 'يلمع مثل الذهب', massage: 'راح التعب كله', smooth: 'لحيته صارت ناعمة مثل الحرير' }[j.s.id]); pen.down = false; } if (barMode === 'svc') drawSvcBar(); else if (j.done) $('bar').querySelectorAll('[data-o]').forEach(b => b.classList.remove('on')); svcRows(); svcHint(); }
 function stepService(dt) { const p = game.client; if (!p) return; const cur = game.mode === 'cut' ? job() : null; p.relax = !!cur && !cur.done && /massage|steam/.test(cur.s.id) && (cur.s.id === 'massage' || cur.step === 0); if (!p.care.on) return; for (const j of p.care.jobs) { const s = stepOf(j); if (s?.do === 'wait') { if (s.steam && j !== cur) continue; j.t += dt; if (s.steam && Math.random() < dt * 40) { A.set(rand(-0.04, 0.04), rand(-0.09, 0), 0.26); p.head.localToWorld(A); B.set(rand(-0.05, 0.05), 0.06, -0.3).transformDirection(p.head.matrixWorld).multiplyScalar(0.28); steam.add(A, B, rand(0.03, 0.07)); if (Math.random() < 0.1) sound.hiss(0.5, 0.05, 5200); } if (j.t >= s.s) nextStep(j); } } if (game.mode === 'cut' && game.tick % 8 === 0) { svcRows(); if (stepOf(job())?.do === 'wait') svcHint(); } }
-const halfWet = p => { const c = p.care; return c.on && (c.wet.some(v => v) || c.hair.some(v => v) && !(c.absorb > 0) || c.strip === 1 || c.towel === 1); };
+const halfWet = p => { const c = p.care; return c.on && (c.wet.some(v => v) || c.hair.some(v => v && v !== 4) && !(c.absorb > 0) || c.strip === 1 || c.towel === 1); };
 function pickService(i) {
-  const p = game.client, j = p.care.jobs[i]; if (j.done) return toast('خلصنا هالخدمة'); if (j.s.last && !j.step && !j.v && p.hair.score().value < 0.75) return toast(`خلّص القص أول، وبعدها ${j.s.name}`);
+  const p = game.client, j = p.care.jobs[i]; if (j.done) return toast('خلصنا هالخدمة'); if (j.s.last && !j.step && !j.v && p.hair.score().value < 0.75) return toast(`خلّص القص أول، وبعدها ${j.s.name}`); if (j.s.shave) { const T = p.care.targets('smooth'); if (T.filter(i => p.hair.len[i] < 0.3).length < T.length * 0.85) return toast('احلقها بالموس أول، وبعدها نعّمها', true); }
   if (j.s.at && p.at !== j.s.at) { if (halfWet(p)) return toast('كمّل اللي بديته أول', true); game.svcWant = j.s.id; return goStation(p, j.s.at); }
-  p.care.open(); game.svc = i; game.tool = 'svc'; for (const b of $('rows').children) b.setAttribute('aria-pressed', b.dataset.s === String(i)); game.section = 0; $('bar').querySelectorAll('[data-t]').forEach(b => b.classList.remove('on')); if (barMode === 'svc') drawSvcBar(); if (!p.at) setRest(!/dye|massage/.test(j.s.id)); const what = j.s.steps[0].what || j.s.steps[1].what; if (FACE[what] || /strip|towel|oil/.test(what)) setView('front'); svcHint();
+  p.care.open(); game.svc = i; game.tool = 'svc'; for (const b of $('rows').children) b.setAttribute('aria-pressed', b.dataset.s === String(i)); game.section = 0; $('bar').querySelectorAll('[data-t],[data-o]').forEach(b => b.classList.toggle('on', b.dataset.o === j.s.id)); if (barMode === 'svc') drawSvcBar(); if (!p.at) setRest(!/dye|massage/.test(j.s.id)); const what = j.s.steps[0].what || j.s.steps[1].what; if (FACE[what] || /strip|towel|oil|smooth/.test(what)) setView('front'); svcHint();
 }
 /** تعرض عليه خدمة ما طلبها: ممكن يوافق وممكن لا. */
 function offer(s) {
   const p = game.client, jobs = p.care.jobs, i = jobs.findIndex(j => j.s === s); if (i >= 0) return pickService(i);
   if (!serviceReady(s)) { const r = s.at && ROOMS.find(q => q.id === s.at); return toast(r ? game.rooms[s.at] ? `${s.name}: اشتر ${itemOf(STATIONS[s.at].item).name} من اللابتوب` : `${s.name}: كبّر المحل من اللابتوب (${r.name})` : `${s.name}: اشترها من اللابتوب بـ ${money(s.kit)}`, true); }
-  if (s.beard && !(p.who.beard && p.who.style.t[BEARD]?.mm !== 0)) return toast('ما عنده لحية للزيت'); if (!SIDE_YES(p.who.seed, s)) return toast(`${p.who.name}: مشكور، ما أبي ${s.name}`, true);
+  if (s.shave && !p.care.targets('smooth').length) return toast('ما حلقنا له شي بالموس'); if (s.beard && !(p.who.beard && p.who.style.t[BEARD]?.mm !== 0)) return toast('ما عنده لحية للزيت'); if (!s.shave && !SIDE_YES(p.who.seed, s)) return toast(`${p.who.name}: مشكور، ما أبي ${s.name}`, true);
   jobs.push({ s, step: 0, t: 0, v: 0, done: false, side: true }); addSvcRow(jobs[jobs.length - 1], jobs.length - 1); toast(`${p.who.name}: ${pick(['يلا، سوها', 'زين، ما يخالف', 'فكرة حلوة'])}`); sound.tone(990, 0.15, 0.1, 'triangle'); if (barMode === 'svc') drawSvcBar(); pickService(jobs.length - 1);
 }
 function svcHint() { if (game.tool !== 'svc') return; const j = job(), s = stepOf(j); const paints = j.side && j.s.id === 'dye' && !j.v; $('nums').innerHTML = `<span style="color:var(--ink);font-size:16px;padding:10px 14px">${s ? s.text + (s.do === 'wait' ? ` (${Math.ceil(s.s - j.t)})` : '') : 'خلصنا، كمّل الباقي أو اضغط خلّصت'}</span>` + (paints ? DYES.map(([n, c], k) => `<button data-dye="${k}" class="dye ${game.client.who.dye === k ? 'on' : ''}" aria-label="${n}" title="${n}" style="background:${c}"></button>`).join('') : ''); }
@@ -1609,14 +1675,14 @@ function stepTool(dt) {
     for (let k = 1; k <= n; k++) { const x = mix(pen.lx, pen.x, k / n), y = mix(pen.ly, pen.y, k / n); let move = 0; if (game.tool === 'razor') { const a = aim(x, y, false); if (a) { move = pen.last ? a.p.distanceTo(pen.last) : 0; pen.last = a.p; } else pen.last = null; } useTool(x, y, dt / n, move); }
     pen.lx = pen.x; pen.ly = pen.y;
   }
-  if (!active) pen.lastS = null; sound.run(active && game.tool === 'clippers' ? 0.16 : 0);
+  if (!active) pen.lastS = null; const buzzing = active && (game.tool === 'clippers' ? 'clippers' : toolKind() === 'shaver' ? 'shaver' : null); pen.load = Math.max(0, (pen.load || 0) - dt * 6); pen.scrape = Math.max(0, (pen.scrape || 0) - dt * 7); sound.run(buzzing, pen.load); sound.scrape(active && game.tool === 'razor' ? pen.scrape : 0);
   const a = pen.over && pen.mode !== 'orbit' && game.mode === 'cut' ? aim(pen.x, pen.y, game.tool === 'scissors') : null;
   toolModels.visible = ringMesh.visible = !!a; cv.style.cursor = a ? 'none' : game.mode === 'cut' ? 'grab' : 'default'; if (!a) return;
   for (const k in toolModels.all) toolModels.all[k].visible = k === toolKind();
   const m = game.client.head.matrixWorld; A.copy(a.p).applyMatrix4(m); B.copy(a.n).transformDirection(m); C.copy(camera.position).sub(A).normalize();
   ringMesh.position.copy(A).addScaledVector(B, 0.001); ringMesh.quaternion.setFromUnitVectors(Zaxis, B); ringMesh.scale.setScalar(a.radius);
   S.set(1, 0, 0).applyQuaternion(camera.quaternion); N.copy(B).multiplyScalar(0.75).addScaledVector(S, 0.75).addScaledVector(C, 0.35); N.y -= 0.35; N.normalize(); // الأداة تميل لليمين عشان ما تغطي الشعر
-  toolModels.position.copy(A).addScaledVector(B, 0.004 + (game.tool === 'foam' ? 0.004 : 0)); if (active && game.tool === 'clippers') toolModels.position.addScaledVector(S, Math.sin(performance.now()) * 0.0009);
+  toolModels.position.copy(A).addScaledVector(B, 0.004 + (game.tool === 'foam' ? 0.004 : 0)); if (buzzing) toolModels.position.addScaledVector(S, Math.sin(performance.now()) * 0.0009);
   const z = C.sub(N.clone().multiplyScalar(C.dot(N))).normalize(), xa = V().crossVectors(N, z); toolModels.quaternion.setFromRotationMatrix(inv.makeBasis(xa, N, z));
   toolModels.all.scissors.blades.forEach((b, i) => b.rotation.z = (i ? 1 : -1) * (0.08 + 0.3 * (active ? pen.open : 0.6)));
 }
@@ -1751,9 +1817,9 @@ function startCut() {
 }
 function stopCut() { if (game.mode !== 'cut') return; pen.down = false; game.mode = 'walk'; if (game.client) { game.client.still = false; if (!game.client.at) game.client.leanTo = 0; } const c = game.client?.root.position || myChair(), r = facing(), s = Math.sin(r), k = Math.cos(r); me.x = c.x + s * 1.35 + k * 0.75; me.z = c.z + k * 1.35 - s * 0.75; me.yaw = Math.atan2(me.x - c.x, me.z - c.z); me.pitch = -0.1; toolModels.visible = ringMesh.visible = false; guides.visible = false; ui(); }
 function finish() {
-  const p = game.client; if (game.mode !== 'cut') return; if (!game.touched) return toast('ما قصيت شي للحين'); const care = p.care, miss = care.jobs.filter(j => !j.done && !j.side), wetNow = halfWet(p);
+  const p = game.client; if (game.mode !== 'cut') return; if (!game.touched) return toast('ما قصيت شي للحين'); const care = p.care, miss = care.jobs.filter(j => !j.done && (!j.side || j.step || j.v)), wetNow = halfWet(p);
   if (wetNow) return toast('كمّل الخدمة أول، ما يصير يقوم جذي', true); if (miss.length && !p.warned) { p.warned = true; return toast(`باقي ${miss.map(j => j.s.name).join(' و')}. اضغط مرة ثانية إذا تبي تخلّص`, true); }
-  const s = p.hair.score(), nicks = p.nickCount || 0, final = Math.max(0, s.value - nicks * 0.06 - miss.length * 0.07), stars = 1 + [0.5, 0.68, 0.82, 0.91].filter(v => final >= v).length, extras = Object.keys(p.extra).length, price = stars === 1 ? 0 : round1(cutPrice(p.who) * [0, 0, 0.6, 0.85, 1, 1][stars] + svcPrice(p.who, care.jobs)), tip = stars < 4 ? 0 : round1(cutPrice(p.who) * (stars - 3) * (0.04 + 0.025 * extras)); game.mode = 'result'; pen.down = false; sound.run(0); stars > 2 ? sound.cash() : sound.sad(); ui();
+  const s = p.hair.score(), nicks = p.nickCount || 0, final = Math.max(0, s.value - nicks * 0.06 - miss.length * 0.07), stars = 1 + [0.5, 0.68, 0.82, 0.91].filter(v => final >= v).length, extras = Object.keys(p.extra).length, price = stars === 1 ? 0 : round1(cutPrice(p.who) * [0, 0, 0.6, 0.85, 1, 1][stars] + svcPrice(p.who, care.jobs)), tip = stars < 4 ? 0 : round1(cutPrice(p.who) * (stars - 3) * (0.04 + 0.025 * extras)); game.mode = 'result'; pen.down = false; (sound.run(null), sound.scrape(0)); stars > 2 ? sound.cash() : sound.sad(); ui();
   const talk = stars === 5 ? ['يا سلام! بالضبط مثل الصورة.', 'ما شاء الله عليك، شغل مرتب!'] : stars === 4 ? ['حلو! عجبني.', 'وايد زين، شكراً.'] : stars === 3 ? ['زين، بس مو مثل الصورة بالضبط.'] : ['شنو هذا؟ مو هذي اللي طلبتها!'];
   const worst = Object.entries(s.regions).sort((a, b) => a[1].v - b[1].v)[0], hint = worst && worst[1].v < 0.88 ? `${p.who.style.names?.[worst[0]] || REGION_NAMES[worst[0]]}: ${worst[1].e > 0 ? 'باقي شعر أطول من المطلوب' : 'انقص أكثر من المطلوب'}.` : '';
   card(`<h2>${pick(talk)}</h2><div class="stars" aria-label="${stars} من 5">${STAR.repeat(5)}</div><div class="three">${['المطلوب', 'شغلك', 'الأغلاط'].map(t => `<figure><canvas width="360" height="450"></canvas><figcaption>${t}</figcaption></figure>`).join('')}</div>${hint || nicks || miss.length ? `<p>${hint} ${miss.length ? `طلب ${miss.map(j => j.s.name).join(' و')} وما سويته.` : ''} ${nicks ? `الجروح: ${nicks}` : ''}</p>` : ''}
@@ -1832,17 +1898,18 @@ const SVC_ICON = {
   dye: '<path d="M14.500 3.500 20.500 9.500 12 18a4.200 4.200 0 0 1-6-6z"/><path d="M8 10h9.500M20.500 14.500c1 1.700 1.500 2.600 1.500 3.500a1.600 1.600 0 0 1-3.200 0c0-.900.700-1.800 1.700-3.500z" fill="currentColor"/>', oil: '<path d="M9 9h6v10a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2zM10.500 9V6h3v3M10 3h4v3h-4zM9 14h6"/>',
   wash: '<path d="M5 5h9a5 5 0 0 1 5 5H9M14 10h8v1.500h-8z"/><path d="M15 15v1.500M18 15v3M21 15v1.500M15 19.500V21M21 19.500V21"/>', steam: '<path d="M7 21c-3-3 3-5 0-8s3-5 0-8M12.500 21c-3-3 3-5 0-8s3-5 0-8M18 21c-3-3 3-5 0-8s3-5 0-8"/>',
   gold: '<path d="m12 3 2.200 6.300L21 12l-6.800 2.700L12 21l-2.200-6.300L3 12l6.800-2.700z" fill="currentColor" fill-opacity=".4"/>', massage: '<path d="M4 12c0-2 2-2 2-4a2 2 0 0 1 4 0v3h6a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4H9a5 5 0 0 1-5-5zM15 3c0 1.500 2 1.500 2 3M19 3c0 1.500 2 1.500 2 3"/>',
+  smooth: '<rect x="7" y="9" width="10" height="12" rx="4"/><path d="M6.500 9V6.500a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2V9zM10 4.500V9M14 4.500V9M12 13v3"/>',
   all: '<path d="m12 2 2.500 7.500L22 12l-7.500 2.500L12 22l-2.500-7.500L2 12l7.500-2.500z"/>', back: '<path d="M9 5l7 7-7 7"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
 };
 let barMode = 'tools';
-function drawBar() { $('bar').innerHTML = `<button class="svc" data-m="svc">${svg(SVC_ICON.all)}الخدمات<u hidden></u></button><hr>` + Object.entries(TOOLS).map(([k, t]) => `<button data-t="${k}">${svg(ICON[k])}${t.name}</button>`).join('') + '<hr>' + Object.entries(EXTRAS).map(([k, n]) => `<button class="x ${game.client?.extra?.[k] ? 'used' : ''}" data-x="${k}">${svg(ICON[k])}${n}</button>`).join(''); badge(); }
+function drawBar() { $('bar').innerHTML = `<button class="svc" data-m="svc">${svg(SVC_ICON.all)}الخدمات<u hidden></u></button><hr>` + Object.entries(TOOLS).map(([k, t]) => `<button data-t="${k}">${svg(ICON[k])}${t.name}</button>`).join('') + `<button data-o="smooth">${svg(SVC_ICON.smooth)}تنعيم</button><hr>` + Object.entries(EXTRAS).map(([k, n]) => `<button class="x ${game.client?.extra?.[k] ? 'used' : ''}" data-x="${k}">${svg(ICON[k])}${n}</button>`).join(''); badge(); }
 /** خانة الخدمات: كلها قدامك، والمطلوبة عليها نقطة، والمقفلة عليها قفل. */
-function drawSvcBar() { const p = game.client; if (!p) return; const at = $('bar').scrollLeft, same = !!$('bar').querySelector('[data-o]'); $('bar').innerHTML = `<button class="svc on" data-m="tools">${svg(SVC_ICON.back)}الأدوات</button><hr>` + SERVICES.map(s => { const i = p.care.jobs.findIndex(j => j.s === s), j = p.care.jobs[i], cur = game.tool === 'svc' && game.svc === i && j && !j.done, lock = !j && !serviceReady(s); return `<button data-o="${s.id}" class="${cur ? 'on' : ''} ${j?.done ? 'ok' : j && !j.side ? 'ask' : ''} ${lock ? 'lock' : ''}">${svg(SVC_ICON[s.id])}${s.name}${lock ? `<i>${svg(SVC_ICON.lock)}</i>` : j?.done ? `<i>${CHECK}</i>` : ''}</button>`; }).join(''); if (same) $('bar').scrollLeft = at; }
+function drawSvcBar() { const p = game.client; if (!p) return; const at = $('bar').scrollLeft, same = !!$('bar').querySelector('[data-o=strip]'); $('bar').innerHTML = `<button class="svc on" data-m="tools">${svg(SVC_ICON.back)}الأدوات</button><hr>` + SERVICES.map(s => { const i = p.care.jobs.findIndex(j => j.s === s), j = p.care.jobs[i], cur = game.tool === 'svc' && game.svc === i && j && !j.done, lock = !j && !serviceReady(s); return `<button data-o="${s.id}" class="${cur ? 'on' : ''} ${j?.done ? 'ok' : j && !j.side ? 'ask' : ''} ${lock ? 'lock' : ''}">${svg(SVC_ICON[s.id])}${s.name}${lock ? `<i>${svg(SVC_ICON.lock)}</i>` : j?.done ? `<i>${CHECK}</i>` : ''}</button>`; }).join(''); if (same) $('bar').scrollLeft = at; }
 function showBar(m) { barMode = m; m === 'svc' ? drawSvcBar() : drawBar(); if (m === 'svc') { if (game.tool !== 'svc') { const n = game.client.care.jobs.filter(j => !j.done).length; $('nums').innerHTML = `<span>${n ? 'اللي عليها نقطة طلبها الزبون، والباقي تعرضه عليه' : 'اعرض عليه خدمة زيادة، ويدفع لك أكثر'}</span>`; } } else selectTool(TOOLS[game.tool] ? game.tool : 'clippers'); }
 function badge() { const u = $('bar').querySelector('.svc u'); if (!u) return; const n = game.client?.care.jobs.filter(j => !j.done).length || 0; u.hidden = !n; u.textContent = n; }
 function selectTool(t, n) {
-  if (barMode !== 'tools') { barMode = 'tools'; drawBar(); } game.tool = t; if (n !== undefined && TOOLS[t].nums.length) TOOLS[t].n = n; $('bar').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); const o = TOOLS[t];
-  $('nums').innerHTML = o.nums.length ? `<span>${t === 'clippers' ? 'رقم المشط' : 'الطول بالسنتي'}</span>` + o.nums.map(v => `<button data-n="${v}" class="${v === o.n ? 'on' : ''}">${v}</button>`).join('') : `<span>${t === 'razor' ? 'حرّك الموس بشويش، والسرعة تجرح' : 'حط الرغوة على اللحية قبل الموس'}</span>`; const on = $('nums').querySelector('.on'); if (on) $('nums').scrollLeft = on.offsetLeft - $('nums').clientWidth / 2 + 23;
+  if (barMode !== 'tools') { barMode = 'tools'; drawBar(); } game.tool = t; if (n !== undefined && TOOLS[t].nums.length) TOOLS[t].n = n; $('bar').querySelectorAll('[data-t],[data-o]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); const o = TOOLS[t];
+  $('nums').innerHTML = o.nums.length ? `<span>${t === 'clippers' ? 'رقم المشط' : 'الطول بالسنتي'}</span>` + o.nums.map(v => `<button data-n="${v}" class="${v === o.n ? 'on' : ''}">${v === 0.5 ? 'نص' : v}</button>`).join('') : `<span>${t === 'razor' ? 'حرّك الموس بشويش، والسرعة تجرح' : 'حط الرغوة على اللحية قبل الموس'}</span>`; const on = $('nums').querySelector('.on'); if (on) $('nums').scrollLeft = on.offsetLeft - $('nums').clientWidth / 2 + 23;
 }
 $('bar').onclick = e => { const b = e.target.closest('button'); if (!b) return; sound.wake(); sound.click(); if (b.dataset.m) showBar(b.dataset.m); else if (b.dataset.o) offer(SERVICES.find(s => s.id === b.dataset.o)); else if (b.dataset.t) selectTool(b.dataset.t); else extra(b.dataset.x, b); };
 $('nums').onclick = e => { const d = e.target.closest('[data-dye]'); if (d) { sound.click(); game.client.care.setDye(+d.dataset.dye); if (net.ok) tell({ t: 'dye', id: game.client.id, c: +d.dataset.dye }); return svcHint(); } const b = e.target.closest('[data-n]'); if (b) { sound.click(); selectTool(game.tool, +b.dataset.n); } };
@@ -1944,7 +2011,7 @@ async function boot(state) {
   }
   applyUpgrades(); game.level = levelOf(); hud(); ui(); welcome(); window.desktop?.ready();  window.claude?.hot?.snapshot?.(pack); requestAnimationFrame(frame);
 }
-window.salon = { SLOTS, CATS, ROOMS, STATIONS, KITS, stepThumbs, buyRoom, buyKit, rename, offer, goStation, showBar, serviceReady: s => serviceReady(s), thumbs, setLights, get litRoom() { return litRoom; }, DIRT, order, grab, install, clean, shopScore, basePrice, cutPrice, fullShop, freshShop, showOwn, showDirt, setRest, openShop, carried, boxes, save, todo, pickService, job, stepOf, SERVICES, toolModels, UPS: UPGRADES, net, hostRoom, joinRoom, openNet, leaveNet, buy, makeCustomer, Person, headRadius, regionAt, get studioScene() { return photoScene; }, backstage, prepare, gfx, setGfx, fps: () => fps, game, me, orbit, pen, keys, advance, aim, scene, renderer, camera, finish, selectTool, setView, spawn, setOpen, startCut, stopCut, use, STYLES, THINGS, applyUpgrades, photograph, walk, get shop() { return shop; }, get people() { return PEOPLE; } };
+window.salon = { sound, SLOTS, CATS, ROOMS, STATIONS, KITS, stepThumbs, buyRoom, buyKit, rename, offer, goStation, showBar, serviceReady: s => serviceReady(s), thumbs, setLights, get litRoom() { return litRoom; }, DIRT, order, grab, install, clean, shopScore, basePrice, cutPrice, fullShop, freshShop, showOwn, showDirt, setRest, openShop, carried, boxes, save, todo, pickService, job, stepOf, SERVICES, toolModels, UPS: UPGRADES, net, hostRoom, joinRoom, openNet, leaveNet, buy, makeCustomer, Person, headRadius, regionAt, get studioScene() { return photoScene; }, backstage, prepare, gfx, setGfx, fps: () => fps, game, me, orbit, pen, keys, advance, aim, scene, renderer, camera, finish, selectTool, setView, spawn, setOpen, startCut, stopCut, use, STYLES, THINGS, applyUpgrades, photograph, walk, get shop() { return shop; }, get people() { return PEOPLE; } };
 const begin = d => (document.fonts?.load ? Promise.race([Promise.all([document.fonts.load('700 40px Alexandria', 'مقص'), document.fonts.load('500 40px Alexandria', 'BARBER')]), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).catch(() => { }).then(() => boot(d));
 const hot = window.claude?.hot; hot?.ready ? hot.ready(begin) : begin(hot?.data);
 </script>
