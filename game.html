@@ -43,7 +43,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 </div>
 
 <style>
-#order{position:fixed;top:calc(68px + var(--t));right:12px;width:292px;padding:12px;display:grid;gap:10px}
+#order{position:fixed;top:calc(68px + var(--t));right:12px;width:292px;max-height:calc(100dvh - 84px - var(--t));overflow-y:auto;scrollbar-width:thin;padding:12px;display:grid;gap:10px}
 #who{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
 #who h2{margin:0;font-size:18px;line-height:1.3}#who span{color:var(--dim);font-size:13px}
 #photos{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -155,7 +155,12 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // 1) البيانات: المناطق، الأرقام، القصات، الزباين
 //    غيّر الأرقام هني عشان تعدّل القصات أو الأسعار أو الصعوبة
 // ============================================================
-const GAME_VERSION = '1.2.0';
+const rand = (a, b, r = Math.random) => a + (b - a) * r();
+const pick = (list, r = Math.random) => list[Math.floor(r() * list.length)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const GAME_VERSION = '1.3.0';
 const TOP = 1, HIGH = 2, MID = 3, LOW = 4, BEARD = 5, EDGE = 6;
 const REGION_NAMES = { [TOP]: 'فوق', [HIGH]: 'الجوانب فوق', [MID]: 'الجوانب وسط', [LOW]: 'الجوانب تحت', [BEARD]: 'اللحية', [EDGE]: 'خط اللحية' };
 const GUARD_MM = [1.5, 3, 6, 10, 13, 16, 19, 22, 25];   // أمشاط الماكينة 0 إلى 8
@@ -177,8 +182,50 @@ const STYLES = [
   { name: 'سكن فيد عالي', price: 6, level: 2, comb: 'back', t: cuts(cut(6), clip(2), clip(0), clip(0)), say: 'خل فوق طويل 6 سم، وبعدها رقم 2 وكله صفر.' },
   { name: 'بومبادور', price: 7, level: 3, comb: 'back', t: cuts(cut(7), clip(6), clip(4), clip(2)), say: 'بومبادور مرفوع. فوق 7 سم، والجوانب 6 ثم 4 ثم 2.' },
   { name: 'تهذيب لحية', price: 4, level: 1, beard: true, comb: 'side', t: { [BEARD]: clip(2), [EDGE]: shave }, say: 'بس اللحية اليوم. رقم 2، والخط بالموس. لا تلمس الشعر.' },
-  { name: 'حلاقة ملكية', price: 9, level: 3, beard: true, comb: 'side', t: cuts(cut(5), clip(5), clip(3), clip(2), shave, shave), say: 'اللحية كلها بالموس مع الرغوة. والشعر فوق 5 سم والجوانب 5 و3 و2.' }
+  { name: 'حلاقة ملكية', price: 9, level: 3, beard: true, comb: 'side', t: cuts(cut(5), clip(5), clip(3), clip(2), shave, shave), say: 'اللحية كلها بالموس مع الرغوة. والشعر فوق 5 سم والجوانب 5 و3 و2.' },
+  // ---------- الفيد بأنواعه: warp ينزل الفيد (موجب) أو يرفعه (سالب) ----------
+  { name: 'فيد واطي', price: 5, level: 1, comb: 'side', warp: () => 13, t: cuts(cut(4), clip(4), clip(2), clip(0)), say: 'فيد واطي وناعم. فوق 4 سم، وبعدها 4 ثم 2 ثم صفر.' },
+  { name: 'دروب فيد', price: 6, level: 1, comb: 'fwd', warp: (el, az) => mix(-6, 20, smooth(80, 165, az)), t: cuts(cut(3), clip(3), clip(1), clip(0)), say: 'دروب فيد، ينزل من ورا. فوق 3 سم، وبعدها 3 ثم 1 ثم صفر.' },
+  { name: 'برست فيد', price: 6, level: 1, comb: 'up', warp: (el, az) => { const d = Math.hypot((az - 95) * 0.9, el + 4); return clamp(d * 0.95 - 16, -14, 60) - el; }, t: cuts(cut(3), clip(3), clip(1), clip(0)), say: 'برست فيد دائري حوالين الأذن. فوق 3 سم، وبعدها 3 ثم 1 ثم صفر.' },
+  { name: 'إيدجار', price: 5, level: 1, comb: 'fwd', warp: () => -10, t: cuts(cut(4), clip(1), clip(0), clip(0)), say: 'إيدجار، والغرة مستوية. فوق 4 سم، والجوانب 1 ثم صفر.' },
+  { name: 'أندركت', price: 6, level: 1, comb: 'back', sharp: true, t: cuts(cut(7), clip(1), clip(1), clip(1)), say: 'أندركت بدون تدريج. فوق 7 سم على ورا، والجوانب كلها 1.' },
+  { name: 'كويف', price: 6, level: 1, comb: 'back', shape: (mm, r, el, az, x, y, z) => r === TOP ? mix(38, 75, smooth(-0.1, 0.75, z)) : mm, t: cuts(cut(6), clip(4), clip(3), clip(2)), say: 'كويف مرفوع من قدّام. فوق 6 سم وأقصر على ورا، والجوانب 4 ثم 3 ثم 2.' },
+  { name: 'فو هوك', price: 6, level: 1, comb: 'up', shape: (mm, r, el, az, x) => r === TOP ? mix(46, 16, smooth(0.05, 0.6, Math.abs(x))) : mm, t: cuts(cut(4), clip(3), clip(2), clip(1)), say: 'فو هوك، النص واقف 4 سم والأطراف أقصر. والجوانب 3 ثم 2 ثم 1.' },
+  { name: 'ستارة', price: 6, level: 1, comb: 'mid', t: cuts(cut(8), clip(8), clip(5), clip(3)), say: 'فرق من النص مثل الستارة. فوق 8 سم، والجوانب 8 ثم 5 ثم 3.' },
+  { name: 'موليت حديث', price: 7, level: 1, comb: 'fwd', names: { [MID]: 'ورا طويل' }, map: (el, az) => az > 122 && el < 26 ? MID : el >= mix(24, 36, smooth(42, 66, az)) ? TOP : el >= 14 ? HIGH : LOW, t: cuts(cut(4), clip(3), cut(6), clip(1)), say: 'موليت حديث. فوق 4 سم، وورا خله 6 سم، والجوانب 3 وتحتها 1.' },
+  // ---------- الكلاسيك ----------
+  { name: 'سلِك باك', price: 5, level: 1, comb: 'back', t: cuts(cut(6), clip(6), clip(4), clip(3)), say: 'ممشط كله على ورا. فوق 6 سم، والجوانب 6 ثم 4 ثم 3.' },
+  { name: 'آيفي ليغ', price: 4, level: 1, comb: 'side', t: cuts(cut(3), clip(4), clip(3), clip(2)), say: 'آيفي ليغ مرتبة. فوق 3 سم، والجوانب 4 ثم 3 ثم 2.' },
+  { name: 'عسكري', price: 3, level: 1, comb: 'fwd', t: cuts(clip(3), clip(1), clip(0), clip(0)), say: 'قصة عسكرية يا معلم. فوق رقم 3، والجوانب 1 ثم صفر.' },
+  { name: 'فلات توب', price: 7, level: 1, comb: 'up', flat: true, shape: (mm, r, el, az, x, y) => r === TOP ? clamp((0.152 - y * 0.117) * 1000 / Math.max(0.45, y), 12, 62) : mm, t: cuts(cut(4), clip(2), clip(1), clip(1)), say: 'فلات توب، السطح مستوي مثل الطاولة. فوق 4 سم، والجوانب 2 ثم 1.' },
+  // ---------- من زمان ----------
+  { name: 'قصة الطاسة', price: 5, level: 1, comb: 'bowl', names: { [TOP]: 'الطاسة', [LOW]: 'تحت الطاسة' }, map: el => el > 12 ? TOP : LOW, t: cuts(cut(6), clip(2), clip(2), clip(2)), say: 'قصة الطاسة مال أول! فوق 6 سم كله نازل، وتحت الطاسة رقم 2.' },
+  { name: 'أفرو', price: 6, level: 1, comb: 'up', puff: true, wave: 0.55, sharp: true, t: cuts(cut(5), cut(5), cut(4), cut(3)), say: 'أفرو مدور من السبعينات. فوق والجوانب 5 سم، والوسط 4، وتحت 3.' },
+  { name: 'موليت الثمانينات', price: 6, level: 1, comb: 'back', names: { [MID]: 'ورا طويل' }, map: (el, az) => az > 108 && el < 24 ? MID : el >= mix(24, 34, smooth(42, 66, az)) ? TOP : el >= 8 ? HIGH : LOW, t: cuts(cut(5), cut(3), cut(8), clip(4)), say: 'موليت الثمانينات! فوق 5 سم، الجوانب 3 سم، وورا 8 سم لا تقصره وايد.' },
+  { name: 'الستينات', price: 5, level: 1, comb: 'bowl', sharp: true, t: cuts(cut(7), cut(5), cut(4), cut(3)), say: 'مثل فرق الستينات، شعر نازل وناعم. فوق 7 سم، وبعدها 5 ثم 4 ثم 3 سم.' },
+  // ---------- الغريبة ----------
+  { name: 'موهوك', price: 8, level: 1, comb: 'up', names: { [TOP]: 'العرف', [LOW]: 'الجوانب' }, map: (el, az, x) => Math.abs(x) < 0.27 ? TOP : LOW, t: cuts(cut(7), clip(0), clip(0), clip(0)), say: 'موهوك! العرف 7 سم واقف، والجوانب كلها صفر.' },
+  { name: 'موهوك بالعكس', price: 7, level: 1, comb: 'back', names: { [TOP]: 'الشعر', [LOW]: 'الشارع في النص' }, map: (el, az, x) => Math.abs(x) < 0.2 ? LOW : TOP, t: cuts(clip(5), clip(0), clip(0), clip(0)), say: 'أبي شارع في نص راسي! النص صفر، والباقي رقم 5. لا تسألني ليش.' },
+  { name: 'نص ونص', price: 7, level: 1, comb: 'back', names: { [TOP]: 'النص الطويل', [LOW]: 'النص المحلوق' }, map: (el, az, x, y, z, side) => x * side > 0 ? TOP : LOW, t: cuts(cut(5), clip(0), clip(0), clip(0)), say: 'خسرت الرهان. نص راسي 5 سم، والنص الثاني صفر.' },
+  { name: 'المثلث', price: 6, level: 1, comb: 'fwd', names: { [TOP]: 'المثلث قدّام', [LOW]: 'باقي الراس' }, map: (el, az, x, y, z) => z > 0.2 && Math.abs(x) < 0.13 + (z - 0.2) * 0.62 && el > 24 ? TOP : LOW, t: cuts(clip(5), clip(0), clip(0), clip(0)), say: 'خل المثلث قدّام رقم 5، والباقي كله صفر. قصة المونديال!' },
+  { name: 'قرعة من فوق', price: 5, level: 1, comb: 'back', names: { [TOP]: 'الأطراف', [LOW]: 'القرعة فوق' }, map: el => el > 47 ? LOW : TOP, t: cuts(clip(5), clip(0), clip(0), clip(0)), say: 'أبي أكبر عمري لدور في مسلسل. القرعة فوق صفر، والأطراف رقم 5.' },
+  { name: 'ذيل الفار', price: 6, level: 1, comb: 'fwd', names: { [MID]: 'الذيل' }, map: (el, az, x) => az > 150 && Math.abs(x) < 0.19 && el < -20 ? MID : el >= mix(24, 40, smooth(42, 66, az)) ? TOP : HIGH, t: cuts(clip(4), clip(2), cut(8), clip(2)), say: 'فوق رقم 4، والجوانب 2، بس الذيل ورا خله 8 سم. لا تلمسه!' },
+  { name: 'البرق', price: 9, level: 1, comb: 'fwd', names: { [TOP]: 'الشعر', [LOW]: 'خط البرق' }, map: (el, az) => { const k = (az - 60) / 36, saw = Math.abs(k - Math.floor(k) - 0.5) * 2; return az > 60 && az < 165 && Math.abs(el - (4 + saw * 24)) < 10.5 ? LOW : TOP; }, t: cuts(clip(3), clip(0), clip(0), clip(0)), say: 'ارسم لي برق على الجوانب. الشعر كله رقم 3، والبرق صفر.' },
+  { name: 'النمر', price: 9, level: 1, comb: 'fwd', names: { [TOP]: 'الشعر', [LOW]: 'النقط' }, map: (el, az, x, y, z) => { const row = Math.round((el + 20) / 21), e0 = row * 21 - 20, w = 26 / Math.max(0.34, Math.cos(e0 / 57.3)), a = Math.atan2(x, z) * 57.3 + (row % 2 ? w / 2 : 0), da = (a - Math.round(a / w) * w) * Math.cos(el / 57.3); return e0 < 70 && Math.hypot(da, el - e0) < 7.6 ? LOW : TOP; }, t: cuts(clip(3), clip(0), clip(0), clip(0)), say: 'أبي راسي مثل جلد النمر. الشعر رقم 3، والنقط صفر.' },
+  { name: 'الشطرنج', price: 10, level: 1, comb: 'fwd', names: { [TOP]: 'المربعات الطويلة', [LOW]: 'المربعات القصيرة' }, map: (el, az, x, y, z) => { const row = Math.floor((el + 50) / 20), c = Math.cos((row * 20 - 40) / 57.3), n = Math.max(2, Math.round(16 * Math.max(0.2, c) / 2) * 2), col = Math.floor((Math.atan2(x, z) / Math.PI / 2 + 0.5) * n); return (row + col) % 2 ? TOP : LOW; }, t: cuts(clip(3), clip(0), clip(0), clip(0)), say: 'لوحة شطرنج على راسي! مربع رقم 3 ومربع صفر.' }
 ];
+// الخدمات اللي ممكن يطلبها الزبون مع القصة. كل خدمة خطوات:
+// paint = ادهن، wipe = امسح، wait = انتظر، put = حط، peel = اسحب
+const SERVICES = [
+  { id: 'strip', name: 'لصقة خشم', price: 1, say: 'وأبي لصقة خشم.', steps: [{ do: 'put', what: 'strip', tool: 'strip', text: 'حط اللصقة على خشمه' }, { do: 'wait', s: 3, text: 'خلها تمسك شوي' }, { do: 'peel', what: 'strip', tool: 'tweezer', text: 'اسحب اللصقة من خشمه' }] },
+  { id: 'face', name: 'تنظيف وجه', price: 2, say: 'ونظف لي وجهي.', steps: [{ do: 'paint', what: 'cream', tool: 'sponge', text: 'وزّع الغسول على وجهه' }, { do: 'wipe', what: 'cream', tool: 'towel', text: 'امسح وجهه بالفوطة' }] },
+  { id: 'mask', name: 'ماسك الفحم', price: 2.5, say: 'وحط لي ماسك الفحم.', steps: [{ do: 'paint', what: 'mask', tool: 'brush', text: 'ادهن وجهه بالماسك الأسود' }, { do: 'wait', s: 4, text: 'انتظر لين ينشف' }, { do: 'wipe', what: 'mask', tool: 'tweezer', text: 'قشّر الماسك عن وجهه' }] },
+  { id: 'towel', name: 'فوطة حارة', price: 1, say: 'وفوطة حارة على وجهي.', steps: [{ do: 'put', what: 'towel', tool: 'towel', text: 'حط الفوطة الحارة على وجهه' }, { do: 'wait', s: 4, text: 'خله يرتاح شوي' }, { do: 'peel', what: 'towel', tool: 'tweezer', text: 'شيل الفوطة' }] },
+  { id: 'wash', name: 'غسيل الشعر', price: 1.5, last: true, say: 'وعقب ما تخلص غسل لي شعري.', steps: [{ do: 'paint', what: 'shampoo', tool: 'sponge', text: 'وزّع الشامبو على شعره' }, { do: 'wipe', what: 'shampoo', tool: 'shower', text: 'اشطف الشعر بالماي' }] },
+  { id: 'dye', name: 'صبغة', price: 4, last: true, say: 'وبعدها اصبغ شعري', steps: [{ do: 'paint', what: 'dye', tool: 'brush', text: 'ادهن الشعر كله بالصبغة' }] },
+  { id: 'oil', name: 'زيت اللحية', price: 1, last: true, beard: true, say: 'وزيت للحيتي.', steps: [{ do: 'paint', what: 'oil', tool: 'dropper', text: 'وزّع الزيت على لحيته' }] }
+];
+const DYES = [['أشقر', '#c79a55'], ['بلاتيني', '#d8d2c4'], ['نحاسي', '#a84a22'], ['أحمر', '#9a1626'], ['أزرق', '#1f4fa8'], ['أخضر', '#1f7a4a'], ['بنفسجي', '#6a2f96'], ['وردي', '#d2608f']];
 const NAMES = ['خالد', 'يوسف', 'أحمد', 'سلمان', 'راشد', 'علي', 'حمد', 'فهد', 'ناصر', 'جاسم', 'عبدالله', 'مشعل', 'سعد', 'طلال', 'بدر', 'عمر'];
 const HAIR = ['#14100e', '#1c1411', '#2a1b13', '#3b2618', '#5a3a22', '#8a6238', '#6b6a6a'];
 
@@ -192,11 +239,6 @@ const UPGRADES = [
   { id: 'cashier', name: 'مساعد على الكاشير', text: 'يحاسب الزباين عنك', cost: [35] }
 ];
 
-const rand = (a, b, r = Math.random) => a + (b - a) * r();
-const pick = (list, r = Math.random) => list[Math.floor(r() * list.length)];
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const mix = (a, b, t) => a + (b - a) * t;
-const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const seeded = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const $ = id => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -207,8 +249,11 @@ function makeCustomer(seed, level = 1, avoid = []) {
   const beard = style.beard || r() < 0.3, dark = /dark|asian/.test(man.skin), old = man.id === 'm06' || man.id === 'm08';
   const start = { [TOP]: top, [HIGH]: rand(44, 56, r), [MID]: rand(38, 46, r), [LOW]: rand(28, 38, r) };
   if (style.t[TOP] === undefined) Object.assign(start, { [TOP]: 42, [HIGH]: 14, [MID]: 8, [LOW]: 4 });
+  for (const r in style.t) if (+r <= LOW && style.t[r].mm > 26) start[r] = Math.max(start[r], style.t[r].mm * 1.25 + 8); // الشعر لازم يكون أطول من المطلوب
+  if (style.map && start[LOW] < 44) start[LOW] = rand(40, 48, r); if (style.puff) for (const r of [TOP, HIGH, MID, LOW]) start[r] = Math.min(start[r], style.t[r].mm * 1.4);
   if (beard) { start[BEARD] = rand(14, 20, r); start[EDGE] = rand(4, 6, r); }
-  return { seed, man, style, beard, start, name: pick(NAMES, r), hair: old && r() < 0.6 ? HAIR[6] : pick(HAIR.slice(0, dark ? 3 : 6), r), wave: dark && r() < 0.5 ? 0.55 : pick([0, 0, 0.25], r), side: r() < 0.5 ? -1 : 1, height: 1 };
+  const n = r() < 0.3 ? 0 : r() < 0.62 ? 1 : 2, services = [], dye = Math.floor(r() * DYES.length), can = SERVICES.filter(s => !s.beard || beard && !(style.t[BEARD]?.mm === 0)); while (services.length < Math.min(n, can.length)) { const s = pick(can, r); if (!services.includes(s) && !(s.id === 'dye' && style.t[TOP] === undefined)) services.push(s); }
+  return { seed, man, style, beard, start, services, dye, name: pick(NAMES, r), hair: old && r() < 0.6 ? HAIR[6] : pick(HAIR.slice(0, dark ? 3 : 6), r), wave: style.wave ?? (dark && r() < 0.5) ? style.wave ?? 0.55 : pick([0, 0, 0.25], r), side: r() < 0.5 ? -1 : 1, height: 1 };
 }
 
 // ============================================================
@@ -243,18 +288,21 @@ const across = (line, az, el) => (el - line(az)) / Math.sqrt(1 + ((line(az + 1) 
 function beardEdge(el, az) { const mouth = (Math.sqrt((az / 14) ** 2 + ((el + 38.6) / 4.6) ** 2) - 1) * 4.6; return Math.min(-across(cheek, az, el), across(jaw, az, el), mouth, 77.5 - az); }
 /** موجب داخل الشعر، وسالب خارجه. */
 function edgeAt(x, y, z, beard) { const [el, az] = angles(x, y, z), h = across(hairline, az, el); return beard ? Math.max(h, beardEdge(el, az) + 7 * smooth(24, 42, az)) : h; }
-function regionAt(x, y, z, beard) {
-  const [el, az] = angles(x, y, z);
-  if (across(hairline, az, el) > 0) return el >= mix(24, 40, smooth(42, 66, az)) ? TOP : el >= 22 ? HIGH : el >= 4 ? MID : LOW;
+/** المنطقة من الارتفاع: warp يرفع أو ينزل الفيد، و map يرسم منطقة خاصة للقصات الغريبة. */
+const level = (el, az, s) => s?.warp ? el + s.warp(el, az) * (1 - smooth(18, 44, el)) : el;
+const zoneOf = (el, az) => el >= mix(24, 40, smooth(42, 66, az)) ? TOP : el >= 22 ? HIGH : el >= 4 ? MID : LOW;
+function regionAt(x, y, z, who) {
+  const [el, az] = angles(x, y, z), s = who.style, beard = who.beard;
+  if (across(hairline, az, el) > 0) { const e = level(el, az, s), r = s.map?.(el, az, x, y, z, who.side); return r || zoneOf(e, az); }
   if (!beard) return 0; const b = beardEdge(el, az);
   return b > 0 ? BEARD : b > -7 * smooth(24, 42, az) ? EDGE : 0;
 }
 
 /** الطول المطلوب عند هالنقطة. الأرقام في نص كل منطقة، وبينها ينزل الطول بالتدريج بدون درجات. */
-function fadeAt(x, y, z, t, region) {
-  const [el, az] = angles(x, y, z);
+function fadeAt(x, y, z, who, region) {
+  const s = who.style, t = s.t, az = angles(x, y, z)[1], raw = angles(x, y, z)[0], el = level(raw, az, s); if (s.shape && region < BEARD) return s.shape(t[region].mm, region, raw, az, x, y, z);
   if (region >= BEARD) { const b = t[BEARD], l = t[LOW]; return region === BEARD && b?.mm > 0 && l ? mix(Math.min(l.mm, b.mm), b.mm, smooth(0, 11, -across(hairline, az, el))) : t[region]?.mm; } // اللحية تندمج مع السالف
-  if (!t[TOP]) return t[region]?.mm;
+  if (!t[TOP] || s.map || s.sharp) return t[region]?.mm; // حدود واضحة بدون تدريج
   const low = t[LOW].mm, mid = t[MID].mm, high = t[HIGH].mm, geo = (u, v, k) => u * (v / u) ** k, line = (a, b, u, v) => geo(u, v, clamp((el - a) / (b - a), 0, 1)); // تدرج بالنسبة مو بالمليمتر، لأن العين تشوفه جذي متساوي
   const side = el < -4 ? line(-36, -4, low * 0.45, low) : el < 13 ? line(-4, 13, low, mid) : line(13, 30, mid, high), up = mix(24, 40, smooth(42, 66, az));
   return geo(side, t[TOP].mm, smooth(up - 11, up + 13, el));
@@ -275,7 +323,7 @@ class Hair {
     const p = V(), n = V(), golden = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < samples; i++) {
       const y = 1 - 2 * (i + 0.5) / samples, q = Math.sqrt(1 - y * y), x = Math.cos(i * golden) * q, z = Math.sin(i * golden) * q;
-      const region = regionAt(x, y, z, who.beard);
+      const region = regionAt(x, y, z, who);
       if (!region) continue;
       p.set(x, y, z).multiplyScalar(headRadius(x, y, z)); headNormal(p, n);
       roots.push(p.x, p.y, p.z); normals.push(n.x, n.y, n.z); regions.push(region); ys.push(y);
@@ -289,7 +337,7 @@ class Hair {
     this.len = this.start.slice(); this.target = new Float32Array(this.count); this.flat = new Float32Array(this.count); this.tol = new Float32Array(this.count); this.foam = new Uint8Array(this.count);
     for (let i = 0; i < this.count; i++) {
       const t = who.style.t[this.region[i]];
-      A.fromArray(this.root, i * 3).normalize(); this.target[i] = t ? Math.min(fadeAt(A.x, ys[i], A.z, who.style.t, this.region[i]), this.start[i]) : this.start[i]; this.flat[i] = t ? Math.min(t.mm, this.start[i]) : this.start[i];
+      A.fromArray(this.root, i * 3).normalize(); this.target[i] = t ? Math.min(fadeAt(A.x, ys[i], A.z, who, this.region[i]), this.start[i]) : this.start[i]; this.flat[i] = t ? Math.min(t.mm, this.start[i]) : this.start[i];
       this.tol[i] = !t ? 1 : t.mm === 0 ? 0.6 : t.tool === 'clippers' ? 0.9 : Math.max(3, t.mm * 0.09);
     }
     yield* this.#blend();
@@ -299,6 +347,7 @@ class Hair {
     yield; this.#cards(r); yield; yield* this.#scalp();
     for (let i = 0; i < this.count; i++) { this.#card(i); if (i % 150 === 0) yield; }
     for (let v = 0; v < this.vertCells.length; v++) { this.#vert(v); if (v % 700 === 0) yield; }
+    this.mesh.visible = this.fur.visible = this.head.visible = true; // قبل هالسطر البيانات ناقصة، ولو انرسم الشعر بيطلع أقرع
   }
 
   #shell() { const none = new THREE.BufferGeometry(); this.mesh = new THREE.Mesh(none, CARD_MAT); this.fur = new THREE.Mesh(none, FUR_MAT); this.head = new THREE.Mesh(none, SHADE_MAT); for (const m of [this.mesh, this.fur, this.head]) { m.frustumCulled = false; m.visible = false; } this.mesh.castShadow = true; this.head.renderOrder = 1; this.head.receiveShadow = true; this.full = false; }
@@ -323,14 +372,17 @@ class Hair {
   // ---------- التسريحة: مسار كل خصلة على سطح الرأس ----------
   // كل الخصل المتجاورة لها نفس الاتجاه تقريباً، وهذا اللي يخلي الشعر ممشط
   *#paths() {
-    const { wave, side, start } = this.who, comb = this.who.style.comb;
+    const { wave, side, start } = this.who, comb = this.who.style.comb, puff = this.who.style.puff;
     this.path = new Float32Array(this.count * NODES * 3); this.dirs = new Float32Array(this.count * NODES * 3); this.arc = new Float32Array(this.count * NODES);
     const p = V(), n = V(), d = V(), c = V(), g = V();
     for (let i = 0; i < this.count; i++) {
       if (i % 40 === 0) yield;
       p.fromArray(this.root, i * 3); n.fromArray(this.normal, i * 3);
       const region = this.region[i], top = region === TOP, max = start[region] * 1.06 / 1000, front = smooth(0.0, 0.08, p.z); let stiff, cap, rise, parted = false;
-      if (!top) { c.set(0, -1, -0.62); stiff = 0.0013; cap = 0.008; rise = 0.18; }
+      if (comb === 'up' && (top || puff)) { c.set(p.x * (puff ? 6 : 1.5), puff ? 0.35 : 1, puff ? p.z * 5 : p.z * 1.5 - 0.03); stiff = puff ? 0.09 : 0.075; cap = 0.09; rise = 1; if (this.who.style.flat) { c.set(p.x * 0.8, 1, p.z * 0.8); n.lerp(d.set(0, 1, 0), 0.9).normalize(); } else if (!puff) n.lerp(d.set(-p.x * 2, 1, p.z * 2).normalize(), 0.55).normalize(); }
+      else if (!top) { c.set(0, -1, -0.62); stiff = 0.0013; cap = 0.008; rise = 0.18; }
+      else if (comb === 'bowl') { c.set(p.x * 5, -1.1, p.z * 4 + 0.05); stiff = 0.0015; cap = 0.011; rise = 0.24; }
+      else if (comb === 'mid') { const s0 = Math.sign(p.x) || 1; c.set(s0, -1, 0.05 + front * 0.25); parted = true; stiff = mix(0.0015, 0.007, front); cap = mix(0.009, 0.013, front); rise = 0.24; }
       else if (comb === 'side') { const over = (p.x - 0.03 * side) * side > 0; c.set(over ? side : -side, over ? -1.1 : -0.12, -0.42); parted = over; stiff = mix(0.0015, 0.011, front); cap = mix(0.009, 0.014, front); rise = 0.24; }
       else if (comb === 'fwd') { c.set(p.x * 2 + 0.12 * side, -0.35, 1); stiff = 0.0035; cap = 0.011; rise = 0.24; }
       else { c.set(p.x * 2 + 0.12 * side, -0.05, -1); stiff = mix(0.0015, 0.017, front); cap = mix(0.009, 0.016, front); rise = 0.24; }
@@ -342,7 +394,7 @@ class Hair {
           const h = Math.min(0.005, goal - s), stand = Math.exp(-s / stiff);
           g.set(p.x / AX ** 2, p.y / AY ** 2, p.z / AZ ** 2).normalize(); d.copy(c);
           if (top && comb === 'side' && !parted) { d.x = -side * (1 - smooth(0.012, 0.05, -side * p.x)); d.normalize(); }
-          if (top && comb !== 'fwd') d.y -= 1.5 * smooth(0.025, -0.055, p.z) + (comb === 'side' ? 1.2 * smooth(0.03, 0.075, Math.abs(p.x)) : 0); // ينزل مع دوران الرأس
+          if (top && (comb === 'back' || comb === 'side' || comb === 'mid')) d.y -= 1.5 * smooth(0.025, -0.055, p.z) + (comb !== 'back' ? 1.2 * smooth(0.03, 0.075, Math.abs(p.x)) : 0); // ينزل مع دوران الرأس
           if (top && comb === 'fwd') d.y -= 0.9 * smooth(0.03, 0.09, p.z);
           const into = d.dot(g); if (into < 0) d.addScaledVector(g, -into * 0.96);
           d.normalize().multiplyScalar(1 - stand).addScaledVector(n, stand);
@@ -371,7 +423,7 @@ class Hair {
     g.setIndex(index); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2).setUsage(THREE.DynamicDrawUsage));
     for (const [name, data] of [['position', this.pos], ['normal', this.nor], ['color', this.col], ['aTan', this.tan]]) g.setAttribute(name, new THREE.BufferAttribute(data, 3).setUsage(THREE.DynamicDrawUsage));
     this.whole = true; g.attributes.uv.onUpload(() => this.whole = false); // لين يوصل الشعر كامل لكرت الشاشة ما نرسل أجزاء
-    this.mesh.geometry = g; this.mesh.visible = true;
+    this.mesh.geometry = g;
   }
   at(i, mm, out) {
     const a = i * NODES; let j = 1;
@@ -379,6 +431,7 @@ class Hair {
     const s0 = this.arc[a + j - 1], s1 = this.arc[a + j], t = clamp((mm - s0) / (s1 - s0 || 1), 0, 1), q = (a + j - 1) * 3, P = this.path;
     return out.set(mix(P[q], P[q + 3], t), mix(P[q + 1], P[q + 4], t), mix(P[q + 2], P[q + 5], t));
   }
+  tone(i) { return this.dye?.[i] ? this.dyeColor : this.base; }
   colorOf(i) {
     if (this.flash && this.region[i] === this.flash) return GUIDE.flash;
     if (this.mode !== 'guide' || !this.who.style.t[this.region[i]]) return null;
@@ -388,7 +441,7 @@ class Hair {
   #card(i) {
     const RINGS = this.rings, L = this.len[i], b = i * this.verts * 3, face = this.region[i] >= BEARD;
     if (L < CARD_FROM || face) { if (this.pos[b] || this.pos[b + 1]) this.pos.fill(0, b, b + this.verts * 3); return; }
-    const guide = this.colorOf(i), c = guide || this.base, w0 = this.width * mix(0.72, 1, smooth(12, 45, L)) * 0.5, tint = this.tint[i], rootMm = Math.min(6, L * 0.15), tipMm = Math.min(18, L * 0.3);
+    const guide = this.colorOf(i), c = guide || this.tone(i), w0 = this.width * mix(0.72, 1, smooth(12, 45, L)) * 0.5, tint = this.tint[i], rootMm = Math.min(6, L * 0.15), tipMm = Math.min(18, L * 0.3);
     for (let k = 0; k < RINGS; k++) {
       const s = k === 0 ? 0 : k === 1 ? rootMm : k === RINGS - 1 ? L : mix(rootMm, L - tipMm, (k - 1) / (RINGS - 3)), t = s / L, tv = k === 0 ? 0 : k === 1 ? 0.1 : k === RINGS - 1 ? 1 : mix(0.1, 0.8, (k - 1) / (RINGS - 3)); this.at(i, s, A); this.at(i, Math.min(L, s + 3), B); this.at(i, Math.max(0, s - 3), C); B.sub(C).normalize();
       N.set(A.x / AX ** 2, A.y > -0.04 ? A.y / AY ** 2 : -0.04 / AY ** 2 * Math.max(0, 1 + (A.y + 0.04) * 12), A.z / AZ ** 2).normalize(); // اتجاه سطح الشعر كامل، عشان الإضاءة ناعمة
@@ -413,10 +466,10 @@ class Hair {
     for (let v = 0; v < nv; v++) {
       if (v % 250 === 0) yield;
       p.fromBufferAttribute(a, v).normalize(); const uvx = p.x, uy = p.y, uvz = p.z;
-      const region = regionAt(p.x, p.y, p.z, this.who.beard), rosy = Math.exp(-((Math.abs(p.x) - 0.52) ** 2 + (p.y + 0.2) ** 2) * 26) * 0;
+      const region = regionAt(p.x, p.y, p.z, this.who), rosy = Math.exp(-((Math.abs(p.x) - 0.52) ** 2 + (p.y + 0.2) ** 2) * 26) * 0;
       TMP.copy(this.skinColor).lerp(blush, rosy).toArray(this.skinCol, v * 3);
       p.multiplyScalar(headRadius(p.x, p.y, p.z)); headNormal(p, n); a.setXYZ(v, p.x + n.x * 0.0004, p.y + n.y * 0.0004, p.z + n.z * 0.0004); geo.attributes.normal.setXYZ(v, n.x, n.y, n.z);
-      if (region === TOP) f.set(p.x * 2, 0, this.who.style.comb === 'fwd' ? 1 : -1); else f.set(0, -1, region >= BEARD ? 0.15 : -0.5); f.addScaledVector(n, -f.dot(n)).normalize().toArray(flow, v * 3);
+      if (region === TOP) f.set(p.x * 2, 0, /fwd|bowl/.test(this.who.style.comb) ? 1 : -1); else f.set(0, -1, region >= BEARD ? 0.15 : -0.5); f.addScaledVector(n, -f.dot(n)).normalize().toArray(flow, v * 3);
       const out = edgeAt(uvx, uy, uvz, this.who.beard); if (out < -9) continue; mask[v] = 1; ed[v] = out;
       const near = []; // أقرب خمس خلايا
       for (let i = this.#from(uy + 0.2); i < this.count && Y[i] > uy - 0.2; i++) {
@@ -428,18 +481,17 @@ class Hair {
       this.vIdx.push(v); this.vertCells.push(near); this.vEdge.push(ed[v]);
     }
     this.headCol = new Float32Array(nv * 4); geo.setAttribute('color', new THREE.BufferAttribute(this.headCol, 4).setUsage(THREE.DynamicDrawUsage));
-    this.head.geometry = geo; this.head.visible = true;
+    this.head.geometry = geo;
     const fur = this.furGeo = new THREE.InstancedBufferGeometry(), all = geo.index.array, idx = [];
     for (let k = 0; k < all.length; k += 3) if (mask[all[k]] || mask[all[k + 1]] || mask[all[k + 2]]) idx.push(all[k], all[k + 1], all[k + 2]);
     fur.setIndex(idx); fur.setAttribute('position', a); fur.setAttribute('normal', geo.attributes.normal); fur.setAttribute('aFlow', new THREE.BufferAttribute(flow, 3));
     fur.setAttribute('color', new THREE.BufferAttribute(this.furCol, 3).setUsage(THREE.DynamicDrawUsage)); fur.setAttribute('aLen', new THREE.BufferAttribute(this.vLen, 1).setUsage(THREE.DynamicDrawUsage));
-    const layers = PHONE ? 10 : 16; fur.setAttribute('aT', new THREE.InstancedBufferAttribute(Float32Array.from({ length: layers }, (_, k) => LAYER_ORDER(k, layers)), 1)); this.layers = layers; fur.instanceCount = layers; this.fur.geometry = fur; this.fur.visible = true; this.detail(this.full);
+    const layers = PHONE ? 10 : 16; fur.setAttribute('aT', new THREE.InstancedBufferAttribute(Float32Array.from({ length: layers }, (_, k) => LAYER_ORDER(k, layers)), 1)); this.layers = layers; fur.instanceCount = layers; this.fur.geometry = fur; this.detail(this.full);
   }
   #from(y) { let lo = 0, hi = this.count; while (lo < hi) { const m = (lo + hi) >> 1; if (this.rootY[m] > y) lo = m + 1; else hi = m; } return lo; }
   #vert(k) {
     const v = this.vIdx[k]; let L = 0, gw = 0; TMP.setRGB(0, 0, 0);
-    for (const [i, w] of this.vertCells[k]) { L += this.len[i] * w; const g = this.colorOf(i); if (g) { TMP.r += g.r * w; TMP.g += g.g * w; TMP.b += g.b * w; gw += w; } }
-    const b = this.base; TMP.r += b.r * (1 - gw); TMP.g += b.g * (1 - gw); TMP.b += b.b * (1 - gw);
+    for (const [i, w] of this.vertCells[k]) { L += this.len[i] * w; const g = this.colorOf(i), c = g || this.tone(i); TMP.r += c.r * w; TMP.g += c.g * w; TMP.b += c.b * w; if (g) gw += w; }
     // قرب الحدود يقصر الشعر بنعومة، والسالب يعني ما في شعر
     const edge = clamp(this.vEdge[k] / 3.2, -1, 1), full = L < 0.3 ? 0 : L <= 15 ? L : mix(15, 2, smooth(14, 26, L)), o = v * 3; this.vLen[v] = edge < 0 ? edge * Math.max(full, 1) : full * mix(0.35, 1, edge) * Math.min(1, edge * 6);
     const tone = clamp(Math.log(Math.max(L, 0.6) / 0.6) / 2.83, 0, 1) ** 1.3, dense = mix(0.08, 1, tone), cover = smooth(0.15, 0.8, L) * mix(0.04, 0.97, tone) * smooth(-0.35, 0.5, edge); // الشعر القصير يبين الجلد من تحته
@@ -481,7 +533,7 @@ class Hair {
   }
   /** الخصل النازلة على هالمكان وجذرها في منطقة ثانية: [الخصلة، الطول لين هالمكان]. */
   hanging(p, radius) {
-    const out = [], l = p.length(), x = p.x / l, y = p.y / l, z = p.z / l, need = Math.cos(radius / l), D = this.dirs, here = regionAt(x, y, z, this.who.beard);
+    const out = [], l = p.length(), x = p.x / l, y = p.y / l, z = p.z / l, need = Math.cos(radius / l), D = this.dirs, here = regionAt(x, y, z, this.who);
     for (let i = 0; i < this.count; i++) {
       const L = this.len[i]; if (L < 3 || this.region[i] === here) continue; const a = i * NODES, c0 = D[a * 3] * x + D[a * 3 + 1] * y + D[a * 3 + 2] * z; if (c0 > need || c0 < 1 - ((L / 1000 + radius + 0.012) / 0.07) ** 2 / 2) continue;
       for (let j = 1; j < NODES && this.arc[a + j - 1] < L; j++) { const q = (a + j) * 3; if (D[q] * x + D[q + 1] * y + D[q + 2] * z > need) { out.push([i, this.arc[a + j - 1]]); break; } }
@@ -627,7 +679,7 @@ class Person {
     this.bones.forEach((o, i) => PEOPLE.parent[i] >= 0 && this.bones[PEOPLE.parent[i]].add(o)); this.G = this.bones.map(() => new THREE.Quaternion());
     this.body = new THREE.SkinnedMesh(geo, this.mats = manMaterials(who)); this.body.add(this.bones[0]); this.body.updateMatrixWorld(true); this.body.bind(new THREE.Skeleton(this.bones)); this.body.castShadow = this.body.receiveShadow = true; this.body.frustumCulled = false; this.root.add(this.body);
     this.head = new THREE.Group(); this.head.position.fromArray(m.center); this.bones[BI.head].add(this.head);
-    this.hair = new Hair(who, samples, lazy); this.head.add(this.hair.head, this.hair.fur, this.hair.mesh); this.hair.detail(false);
+    this.hair = new Hair(who, samples, lazy); this.head.add(this.hair.head, this.hair.fur, this.hair.mesh); this.hair.detail(false); this.care = new Care(this);
     // المريلة تركب على أعلى الصدر
     this.cape = new THREE.Group(); part(this.cape, capeGeo, CAPE); const strip = part(this.cape, new THREE.CylinderGeometry(0.063, 0.068, 0.021, 40, 1, true), CAPE_TRIM, 0, 0.011, -0.002); strip.material.side = THREE.DoubleSide; strip.scale.z = 0.98;
     const s = m.joints[BI.spine01], nk = m.joints[BI.neck01]; this.cape.position.set(0, nk[1] - s[1] + 0.018, nk[2] - s[2] + 0.012); this.cape.visible = false; this.bones[BI.spine01].add(this.cape);
@@ -655,6 +707,14 @@ class Person {
     this.bones[0].position.y = mix(drop + this.ankle + this.hipH, this.seatY || 0.62, smooth(0, 1, s)); this.bones[0].position.z = this.J[0][2];
     const sw = Math.sin((ph + 0.25) * 6.283) * 0.42 * w; // اليد عكس الريل
     for (const i of [0, 1]) { const q = i ? sw : -sw; this.#arm(i, [0.13, -1, 0.02 + q], [0.06, -1, 0.16 + Math.max(0, q) * 0.9 + 0.12 * w], 1); G[BI[`clavicle.${i ? 'R' : 'L'}`]].copy(G[BI.spine01]); if (s) this.#arm(i, this.lap ? [0.16, -1, 0.28] : [0.2, -1, 0.3], this.lap ? [-0.28, -0.42, 1] : [-0.05, -0.2, 1], s); if (this.work) { const v = Math.sin(t * 6 + i) * 0.06; this.#arm(i, [0.25, -0.55, 0.85], [-0.45, 0.35 + v, 1], this.work); } }
+    if (this.reach) { // نحسب الكوع عشان الإيد توصل للأداة بالضبط
+      this.root.updateWorldMatrix(true, false); const goals = [this.reach2, this.reach];
+      for (const i of [1, 0]) {
+        const T0 = goals[i]; if (!T0) continue; const s = i ? 'R' : 'L', sg = i ? -1 : 1, J = this.J, up = J[BI['upperarm01.' + s]], lo = J[BI['lowerarm01.' + s]], wr = J[BI['wrist.' + s]], l1 = dist3(up, lo), l2 = dist3(lo, wr) + 0.075;
+        const a = this.root.worldToLocal(this.bones[BI['upperarm01.' + s]].getWorldPosition(armA)), t = armB.copy(T0).sub(a), d = clamp(t.length(), 0.12, l1 + l2 - 0.012); t.normalize(); const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), pole = armC.set(sg * 0.75, -1, -0.15); pole.addScaledVector(t, -pole.dot(t)).normalize();
+        const ux = t.x * x + pole.x * h, uy = t.y * x + pole.y * h, uz = t.z * x + pole.z * h; this.#arm(i, [ux * sg, uy, uz], [(t.x * d - ux) * sg, t.y * d - uy, t.z * d - uz], this.work ?? 1);
+      }
+    }
     for (const k of ['L', 'R']) { const e = G[BI['eye.' + k]]; e.copy(G[BI.head]).multiply(ry((this.gaze || 0) * 57)); G[BI['orbicularis03.' + k]].copy(G[BI.head]).multiply(rx((this.shut || 0) * 28)); }
     for (let i = 0; i < this.bones.length; i++) { const p = PEOPLE.parent[i]; this.bones[i].quaternion.copy(G[i]); if (p >= 0) this.bones[i].quaternion.premultiply(q1.copy(G[p]).invert()); }
   }
@@ -686,13 +746,82 @@ class Person {
     let ty = Math.sin(this.life * 0.45) * 0.12, tp = 0.02 * Math.sin(this.life * 0.7);
     if (this.still) ty = tp = 0; else if (watch && !speed) { A.copy(watch).sub(r.position); const d = Math.hypot(A.x, A.z), a = Math.atan2(A.x, A.z) - r.rotation.y, y = Math.atan2(Math.sin(a), Math.cos(a)); if (d < 3.2 && Math.abs(y) < 1.4) { ty = clamp(y, -0.95, 0.95); tp = clamp(-Math.atan2(A.y - (this.sit > 0.5 ? 1.25 : 1.6), d), -0.4, 0.4); } }
     const k = Math.min(1, dt * 4); this.lookYaw += (ty - this.lookYaw) * k; this.lookPitch += (tp - this.lookPitch) * k; this.gaze = this.still ? 0 : (ty - this.lookYaw) * 0.6;
-    this.poseNow(); this.hair.flush();
+    this.poseNow(); this.care.update(dt); this.hair.flush();
   }
-  dispose() { this.root.removeFromParent(); this.hair.dispose(); }
+  dispose() { this.root.removeFromParent(); this.toolMesh?.removeFromParent(); this.care.dispose(); this.hair.dispose(); }
 }
+const armA = new THREE.Vector3(), armB = new THREE.Vector3(), armC = new THREE.Vector3();
 const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const NICK_MAT = new THREE.MeshBasicMaterial({ color: '#c01820' });
 const BLOB_MAT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }); })();
+// ============================================================
+// العناية: لصقة الخشم، تنظيف الوجه، الماسك، الفوطة، الغسيل، الصبغة، الزيت
+//    state: رقم لكل نقطة على الوجه وكل خصلة. ونرسلها لرفيجك في الأونلاين مثل الشعر.
+// ============================================================
+const WET = { none: 0, cream: 1, mask: 2, shampoo: 1, oil: 2 }, CREAM = new THREE.Color('#f1fbf6'), MASK = new THREE.Color('#0d0e11');
+const SKIN_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.38, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const STRIP_MAT = std('#f7f7f4', 0.75, 0, { side: THREE.DoubleSide }), TOWEL_MAT = std('#f5f1e8', 0.95, 0, { side: THREE.DoubleSide }), SUDS_MAT = std('#ffffff', 0.35), OIL_MAT = std('#e0a63c', 0.12, 0, { transparent: true, opacity: 0.75 });
+
+/** قطعة الوجه من مجسم الرجّال نفسه، وعليها ندهن. نحسبها مرة لكل رجّال. */
+function facePatch(m, geo) {
+  if (m.face) return m.face; const P = geo.attributes.position, N = geo.attributes.normal, ix = geo.index.array, [, s, c] = m.groups.find(g => g[0] === 'skin'), J = m.joints[BI.head], O = V(J[0] + m.center[0], J[1] + m.center[1], J[2] + m.center[2]), map = new Map(), pos = [], nor = [], edge = [], idx = [], all = [];
+  const grab = v => { let k = map.get(v); if (k === undefined) { const x = P.getX(v) - O.x, y = P.getY(v) - O.y, z = P.getZ(v) - O.z, l = Math.hypot(x, y, z), el = Math.asin(y / l) * 57.3, az = Math.abs(Math.atan2(x, z)) * 57.3; const eye = Math.hypot((Math.abs(x) - 0.031) / 0.02, (y - 0.004) / 0.013), mouth = Math.hypot(x / 0.031, (y + 0.069) / 0.012); // ما ندهن العين والفم
+    const inside = Math.min((62 - az) / 7, (el + 62) / 6, (-across(hairline, az, el) - 1) / 5, (eye - 1) * 3, (mouth - 1) * 3, (l - 0.05) / 0.01); k = pos.length / 3; map.set(v, k); pos.push(x + N.getX(v) * 0.0011, y + N.getY(v) * 0.0011, z + N.getZ(v) * 0.0011); nor.push(N.getX(v), N.getY(v), N.getZ(v)); edge.push(clamp(inside, 0, 1)); } return k; };
+  for (let k = s; k < s + c; k += 3) { const t = [ix[k], ix[k + 1], ix[k + 2]]; if (t.some(v => Math.abs(P.getX(v) - O.x) > 0.11 || Math.abs(P.getY(v) - O.y) > 0.13 || P.getZ(v) - O.z < 0.012)) continue; const q = t.map(grab); all.push(...q); if (q.some(v => edge[v] > 0)) idx.push(...q); }
+  const full = new THREE.BufferGeometry(); full.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); full.setIndex(all); full.computeBoundingSphere(); full.computeBoundingBox();
+  // اللصقة والفوطة: نفصلهم على شكل الوجه
+  const mesh = new THREE.Mesh(full, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), rc = new THREE.Raycaster(), wrap = (U, W, ray, lift, keep) => { const p = [], ii = [], uv = [], bad = new Set(); let last = null; for (let j = 0; j <= W; j++) for (let i = 0; i <= U; i++) { const [o, d] = ray(i / U * 2 - 1, j / W * 2 - 1); rc.set(o, d); const h = rc.intersectObject(mesh)[0]; let q = h && h.point; if (!q) { q = last || V(0, -0.03, 0.09); if (!keep) bad.add(p.length / 3); } last = q; q = q.clone().addScaledVector(d, -lift(i / U * 2 - 1, j / W * 2 - 1)); p.push(q.x, q.y, q.z); uv.push(i / U, j / W); } for (let j = 0; j < W; j++) for (let i = 0; i < U; i++) { const a = j * (U + 1) + i, f = [a, a + 1, a + U + 2, a, a + U + 2, a + U + 1]; if (!f.some(v => bad.has(v))) ii.push(...f); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ii); g.computeVertexNormals(); return g; };
+  let tip = 0, ty = -0.03; for (let i = 0; i < pos.length; i += 3) if (Math.abs(pos[i]) < 0.006 && pos[i + 1] < 0 && pos[i + 1] > -0.06 && pos[i + 2] > tip) { tip = pos[i + 2]; ty = pos[i + 1]; }
+  const strip = wrap(22, 8, (u, w) => { const h = 0.0085 * (1 - 0.32 * Math.cos(u * Math.PI)) * (1 - 0.25 * u ** 8); return [V(u * 0.0225, ty + 0.013 + w * h, 0.2), V(0, 0, -1)]; }, () => 0.0011, true);
+  const towel = wrap(40, 18, (u, w) => { const a = u * 1.25, y = -0.056 + w * 0.048 - 0.012 * Math.cos(u * 3); return [V(Math.sin(a) * 0.25, y, Math.cos(a) * 0.25), V(-Math.sin(a), 0, -Math.cos(a))]; }, (u, w) => 0.0045 + 0.0016 * Math.sin(w * 9 + u * 3) + 0.001 * Math.sin(u * 17), true);
+  const pts = pos.length / 3, use = []; for (let i = 0; i < pts; i++) if (edge[i] > 0.25 && nor[i * 3] * pos[i * 3] * 9 + nor[i * 3 + 2] * (pos[i * 3 + 2] + 0.02) * 9 + nor[i * 3 + 1] * 0.1 > 0.12) use.push(i);
+  return m.face = { pos: new Float32Array(pos), nor: new Float32Array(nor), edge, idx, n: pts, use, strip, towel, nose: V(0, ty + 0.012, tip) };
+}
+
+class Care {
+  constructor(p) { this.p = p; const w = p.who; this.jobs = (w.services || []).map(s => ({ s, step: 0, t: 0, v: 0, done: false })); this.group = new THREE.Group(); p.head.add(this.group); this.on = false; this.cells = p.hair.samples; this.strip = 0; this.towel = 0; }
+  /** نبني القطع لما نحتاجها بس. */
+  open() {
+    if (this.on) return this; this.on = true; const p = this.p, f = this.face = facePatch(p.who.man, p.body.geometry), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(f.pos.slice(), 3)); g.setAttribute('normal', new THREE.BufferAttribute(f.nor, 3)); this.col = new Float32Array(f.n * 4); g.setAttribute('color', new THREE.BufferAttribute(this.col, 4)); g.setIndex(f.idx);
+    this.skin = new THREE.Mesh(g, SKIN_MAT); this.skin.renderOrder = 2; this.skin.frustumCulled = false; this.skin.visible = false; this.wet = new Uint8Array(f.n);
+    headMap = p.hair.map; this.edge = f.edge.map((e, i) => { if (!p.who.beard || !e) return e; const x = f.pos[i * 3], y = f.pos[i * 3 + 1], z = f.pos[i * 3 + 2], l = Math.hypot(x, y, z), [el, az] = angles(x / l, y / l, z / l); return Math.min(e, clamp((-beardEdge(el, az) - 7 * smooth(24, 42, az) + 2) / 4, 0, 1)); }); this.use = f.use.filter(i => this.edge[i] > 0.25); this.all = this.edge.map((e, i) => e > 0.02 ? i : -1).filter(i => i >= 0); /* اللحية ما ندهنها */
+    this.hair = new Uint8Array(p.hair.count); this.dye = p.hair.dye = new Uint8Array(p.hair.count); p.hair.dyeColor = new THREE.Color(DYES[p.who.dye || 0][1]);
+    this.stripMesh = new THREE.Mesh(f.strip, STRIP_MAT); this.towelMesh = new THREE.Mesh(f.towel, TOWEL_MAT); for (const m of [this.stripMesh, this.towelMesh]) { m.visible = false; m.castShadow = m.receiveShadow = true; m.userData.y = 0; } if (p.who.beard) { this.towelMesh.scale.set(1.13, 1.13, 1.13); this.towelMesh.position.y = this.towelMesh.userData.y = 0.0065; }
+    this.suds = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), SUDS_MAT, 1600); this.suds.count = 0; this.suds.frustumCulled = false; this.group.add(this.skin, this.stripMesh, this.towelMesh, this.suds); return this;
+  }
+  /** نقاط الوجه اللي تحت المؤشر بالضبط، على الجهة اللي قدامك. */
+  underPen(ray, r) { const o = ray.origin, d = ray.direction, f = this.face, near = []; let first = 9; for (const i of this.all) { const x = f.pos[i * 3] - o.x, y = f.pos[i * 3 + 1] - o.y, z = f.pos[i * 3 + 2] - o.z, t = x * d.x + y * d.y + z * d.z; if (x * x + y * y + z * z - t * t > r * r || f.nor[i * 3] * d.x + f.nor[i * 3 + 1] * d.y + f.nor[i * 3 + 2] * d.z > 0.15) continue; near.push([i, t]); if (t < first) first = t; } return near.filter(n => n[1] < first + 0.045).map(n => n[0]); }
+  set(what, i, on) { // يغيّر نقطة وحدة، ويرجع صح إذا تغيرت
+    const list = what === 'dye' ? this.dye : what === 'cream' || what === 'mask' ? this.wet : this.hair, v = on ? what === 'dye' ? 1 : WET[what] : 0; if (list[i] === v || !on && what !== 'dye' && list[i] !== WET[what]) return false; list[i] = v; what === 'dye' ? this.p.hair.draw(i) : this[list === this.wet ? 'faceDirty' : 'sudsDirty'] = true; return true;
+  }
+  dyeAll() { for (const i of this.targets('dye')) this.dye[i] = 1; }
+  targets(what) { const h = this.p.hair; return what === 'cream' || what === 'mask' ? this.use : (this[what + 'List'] ??= Array.from({ length: h.count }, (_, i) => i).filter(i => what === 'oil' ? h.region[i] === BEARD : h.region[i] < BEARD)); }
+  share(what) { const t = this.targets(what), list = what === 'dye' ? this.dye : what === 'cream' || what === 'mask' ? this.wet : this.hair, v = what === 'dye' ? 1 : WET[what]; let k = 0; for (const i of t) if (list[i] === v) k++; return t.length ? k / t.length : 1; }
+  update(dt) {
+    if (!this.on) return; if (this.faceDirty) { this.faceDirty = false; const c = this.col, pos = this.skin.geometry.attributes.position, f = this.face; let any = false; for (let i = 0; i < f.n; i++) { const w = this.wet[i]; if (w) { any = true; const k = w === 1 ? CREAM : MASK; c[i * 4] = k.r; c[i * 4 + 1] = k.g; c[i * 4 + 2] = k.b; } c[i * 4 + 3] = w ? this.edge[i] * (w === 1 ? 0.96 : 0.99) : 0; const up = w === 1 ? 0.0012 + 0.0022 * this.p.hair.hash(i) : 0; for (let q = 0; q < 3; q++) pos.array[i * 3 + q] = f.pos[i * 3 + q] + f.nor[i * 3 + q] * up; } this.skin.visible = any; this.skin.geometry.attributes.color.needsUpdate = pos.needsUpdate = true; }
+    if (this.sudsDirty) { this.sudsDirty = false; const h = this.p.hair, d = new THREE.Object3D(); let k = 0, oil = false; for (let i = 0; i < h.count && k < 1600; i++) { const v = this.hair[i]; if (!v) continue; oil = v === 2; const a = h.hash(i), L = h.len[i]; h.at(i, Math.min(L, 26) * (0.35 + 0.5 * a), d.position); d.position.addScaledVector(A.fromArray(h.normal, i * 3), oil ? Math.min(L, 12) * 0.0007 : 0.004 + a * 0.005 + Math.min(L, 15) * 0.0004); d.scale.setScalar(oil ? 0.0016 + a * 0.001 : 0.0062 + a * 0.0058); d.updateMatrix(); this.suds.setMatrixAt(k++, d.matrix); } this.suds.material = oil ? OIL_MAT : SUDS_MAT; this.suds.count = k; this.suds.instanceMatrix.needsUpdate = true; }
+    this.stripMesh.visible = this.strip === 1; this.towelMesh.visible = this.towel === 1;
+    if (this.towel === 1 && Math.random() < dt * 14) { A.set(rand(-0.05, 0.05), -0.02, 0.11); this.p.head.localToWorld(A); mist.add(A, V(rand(-0.03, 0.03), rand(0.1, 0.2), 0.03), V(1, 1, 1).multiplyScalar(rand(0.003, 0.008)), 0.9, STEAM, -0.05); }
+    if (this.absorb > 0 && (this.absorb -= dt) <= 0) { this.hair.fill(0); this.sudsDirty = true; }
+  }
+  /** كل الخدمات مرة وحدة: للموظف، ولصورة المطلوب. */
+  finishAll(look) { for (const j of this.jobs) { if (j.s.id === 'dye') { this.open(); this.dyeAll(); this.p.hair.redraw(); } j.done = true; } if (this.on && !look) { this.wet.fill(0); this.hair.fill(0); this.strip = this.strip ? 2 : 0; this.towel = this.towel ? 2 : 0; this.faceDirty = this.sudsDirty = true; } }
+  // ---------- الأونلاين ----------
+  flat() { const n = this.face.n, c = this.p.hair.count, out = new Uint8Array(n + c * 2 + 2); out.set(this.wet); out.set(this.hair, n); out.set(this.dye, n + c); out[n + c * 2] = this.strip; out[n + c * 2 + 1] = this.towel; return out; }
+  put(i, v) { this.open(); const n = this.face.n, c = this.p.hair.count; if (i < n) { this.wet[i] = v; this.faceDirty = true; } else if (i < n + c) { this.hair[i - n] = v; this.sudsDirty = true; } else if (i < n + c * 2) { this.dye[i - n - c] = v; this.p.hair.draw(i - n - c); } else if (i === n + c * 2) this.strip = v; else if (i === n + c * 2 + 1) this.towel = v; }
+  dispose() { this.group.removeFromParent(); if (this.on) { this.skin.geometry.dispose(); this.suds.dispose(); } }
+}
+const STEAM = new THREE.Color('#ffffff');
+
+// ---------- أداة في إيد الحلاق: لرفيجك وللموظفين ----------
+const GRIP = { sponge: 0.1, towel: 0.1, strip: 0.08, dropper: 0.13, scissors: 0.165, razor: 0.17 }; // وين يمسكها من الطرف
+function cloneTool(k) { const m = toolModels.all[k]; if (!m) return null; const g = new THREE.Group(), c = m.clone(true); c.visible = true; g.add(c); g.scale.setScalar(1.2); return g; }
+/** يمسك أداة في مكانها الحقيقي ويوصل إيده لها. */
+function holdTool(p, kind, pos, quat, dt) {
+  if (p.toolKind !== kind) { p.toolMesh?.removeFromParent(); p.toolKind = kind; p.toolMesh = kind ? cloneTool(kind) : null; if (p.toolMesh) { scene.add(p.toolMesh); p.toolMesh.position.copy(pos); p.toolMesh.quaternion.copy(quat); } }
+  if (!p.toolMesh) { p.reach = null; return; } const k = 1 - Math.exp(-dt * 16); p.toolMesh.position.lerp(pos, k); p.toolMesh.quaternion.slerp(quat, k);
+  p.reach = (p.reach || V()).copy(A.set(0, GRIP[kind] || 0.17, 0).applyQuaternion(p.toolMesh.quaternion)).add(p.toolMesh.position); p.root.updateWorldMatrix(true, false); p.root.worldToLocal(p.reach);
+}
 
 // ============================================================
 // 4) المحل والشارع
@@ -869,10 +998,10 @@ const tell = m => { if (net.conn?.open) try { net.conn.send(m); } catch (e) { co
 const byId = id => game.people.find(p => p.id === id);
 
 // ---------- ملخص الشخص: نرسله مرة، والجهاز الثاني يبني نفس الشخص بالضبط ----------
-const packWho = w => ({ seed: w.seed, man: w.man.id, style: STYLES.indexOf(w.style), beard: w.beard ? 1 : 0, start: w.start, name: w.name, hair: w.hair, wave: w.wave, side: w.side });
+const packWho = w => ({ seed: w.seed, man: w.man.id, style: STYLES.indexOf(w.style), beard: w.beard ? 1 : 0, start: w.start, name: w.name, hair: w.hair, wave: w.wave, side: w.side, svc: w.services.map(s => SERVICES.indexOf(s)), dye: w.dye });
 function readWho(d) {
   const man = PEOPLE.men.find(m => m.id === d.man), style = STYLES[d.style | 0]; if (!man || !style || !HAIR.includes(d.hair)) return null; const start = {}; for (const r of [TOP, HIGH, MID, LOW, BEARD, EDGE]) if (d.start?.[r] !== undefined) start[r] = num(d.start[r], 0, 120);
-  return { seed: d.seed | 0, man, style, beard: !!d.beard, start, name: tidy(d.name), hair: d.hair, wave: num(d.wave, 0, 1), side: d.side < 0 ? -1 : 1, height: 1 };
+  return { seed: d.seed | 0, man, style, beard: !!d.beard, start, name: tidy(d.name), hair: d.hair, wave: num(d.wave, 0, 1), side: d.side < 0 ? -1 : 1, height: 1, services: (Array.isArray(d.svc) ? d.svc : []).slice(0, 4).map(i => SERVICES[i | 0]).filter(Boolean), dye: num(d.dye, 0, DYES.length - 1) | 0 };
 }
 const row = p => { const r = p.root; return [p.id, Math.round(r.position.x * 100), Math.round(r.position.z * 100), Math.round(r.rotation.y * 100), Math.round(p.sit * 100), (p.path.length ? 1 : 0) | (p.lap ? 2 : 0) | (p.seated ? 4 : 0) | (p.ready ? 8 : 0) | (p.done ? 16 : 0) | (p.inside ? 32 : 0), Math.round((p.seatY || 0.62) * 1000), (p.chair ?? -1) + 1, Math.round((p.bill || 0) * 10)]; };
 function readRow(p, a) {
@@ -885,17 +1014,27 @@ function sendHair(p) {
   const h = p.hair; if (!h || h.job) return; const s = p.sent ??= h.start.slice(); let d = []; for (let i = 0; i < h.count; i++) if (Math.abs(s[i] - h.len[i]) > 0.06) { s[i] = h.len[i]; d.push(i, Math.round(h.len[i] * 10)); if (d.length >= 2200) { tell({ t: 'hair', id: p.id, d }); d = []; } } if (d.length) tell({ t: 'hair', id: p.id, d });
 }
 function readHair(p, d) {
-  const h = p.hair; if (h.job) { (p.later ??= []).push(d); return; } p.sent ??= h.start.slice(); for (let k = 0; k + 1 < d.length; k += 2) { const i = d[k] | 0; if (i < 0 || i >= h.count) continue; h.len[i] = p.sent[i] = num(d[k + 1], 0, 1200) / 10; h.draw(i); }
+  const h = p.hair; if (h.job) { (p.later ??= []).push(() => readHair(p, d)); return; } p.sent ??= h.start.slice(); let fall = 0; for (let k = 0; k + 1 < d.length; k += 2) { const i = d[k] | 0; if (i < 0 || i >= h.count) continue; const was = h.len[i]; h.len[i] = p.sent[i] = num(d[k + 1], 0, 1200) / 10; h.draw(i);
+    if (p.seated && was - h.len[i] > 4 && fall++ < 3) { h.at(i, h.len[i], A); p.head.localToWorld(A); clippings.add(A, V(rand(-0.3, 0.3), rand(0, 0.3), rand(-0.3, 0.3)), V(0.28, clamp((was - h.len[i]) / 1000, 0.005, 0.026), 0.28), 9999, h.base); } }
 }
+// العناية (رغوة، ماسك، صبغة، لصقة) بنفس الطريقة
+function sendCare(p) { const c = p.care; if (!c.on || p.hair.job) return; const now = c.flat(), old = p.sentCare?.length === now.length ? p.sentCare : new Uint8Array(now.length); let d = []; for (let i = 0; i < now.length; i++) if (now[i] !== old[i]) { d.push(i, now[i]); if (d.length >= 2400) { tell({ t: 'care', id: p.id, d }); d = []; } } if (d.length) tell({ t: 'care', id: p.id, d }); p.sentCare = now; }
+function readCare(p, d) { if (p.hair.job) { (p.later ??= []).push(() => readCare(p, d)); return; } for (let k = 0; k + 1 < d.length; k += 2) p.care.put(d[k] | 0, num(d[k + 1], 0, 2) | 0); }
 
 // ---------- رفيجك في المحل ----------
 function makeAvatar(name, id) {
-  const who = { ...makeCustomer(id === 'm03' ? 11 : 12, 1), man: PEOPLE.men.find(m => m.id === id), style: STYLES.find(s => s.name === 'فيد وسط') || STYLES[0], beard: false, wave: 0, side: 1, hair: HAIR[1], start: { [TOP]: 80, [HIGH]: 50, [MID]: 42, [LOW]: 34 } }, p = new Person(who, { samples: 1500 }); p.hair.setLengths(p.hair.target);
+  const who = { ...makeCustomer(id === 'm03' ? 11 : 12, 1), man: PEOPLE.men.find(m => m.id === id), style: STYLES.find(s => s.name === 'فيد وسط') || STYLES[0], beard: false, services: [], wave: 0, side: 1, hair: HAIR[1], start: { [TOP]: 80, [HIGH]: 50, [MID]: 42, [LOW]: 34 } }, p = new Person(who, { samples: 1500 }); p.hair.setLengths(p.hair.target);
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.font = '700 60px Alexandria, sans-serif'; const w = Math.min(490, x.measureText(name).width + 60); x.fillStyle = 'rgba(28,21,18,.8)'; x.beginPath(); x.roundRect(256 - w / 2, 14, w, 100, 30); x.fill(); x.fillStyle = '#ffd35c'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, 256, 68, 460);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, toneMapped: false })); s.scale.set(0.72, 0.18, 1); s.position.y = 2.02; p.root.add(s); p.net = { x: 3, z: 5.4, r: 0, sit: 0, seatY: 0.62, walk: 0 }; p.root.position.set(3, 0, 5.4); scene.add(p.root); return p;
 }
-function myRow() { const c = myChair(), cutting = game.mode === 'cut' || game.mode === 'result'; return cutting ? [Math.round((c.x + 0.52) * 100), Math.round((c.z - 0.22) * 100), -125, 0, 1] : [Math.round(me.x * 100), Math.round(me.z * 100), Math.round((me.yaw + Math.PI) * 100), Math.round(me.y * 100), 0]; }
-function readMe(a) { const n = net.av?.net; if (!n) return; const x = num(a[0], -3000, 3000) / 100, z = num(a[1], -500, 2000) / 100; n.walk = Math.hypot(x - n.x, z - n.z) > 0.025 ? 1 : 0; n.x = x; n.z = z; n.r = num(a[2], -1e6, 1e6) / 100; n.y = num(a[3], -50, 50) / 100; n.work = a[4] ? 1 : 0; }
+function myRow() { // وأنا أحلق: مكاني حوالين الكرسي، والأداة ومكانها بالضبط
+  const c = myChair(), cutting = game.mode === 'cut' || game.mode === 'result'; if (cutting) {
+    let f = Math.atan2(Math.sin(orbit.yaw), Math.cos(orbit.yaw)); if (Math.abs(f) < 0.95) f = f < 0 ? -0.95 : 0.95; const x = c.x + Math.sin(f) * 0.6, z = Math.max(-2.15, c.z + Math.cos(f) * 0.6), r = Math.atan2(c.x - x, c.z - z), show = toolModels.visible, kind = game.mode === 'cut' ? toolKind() : null, P = show ? toolModels.position : A.set(x + Math.sin(r) * 0.3 - Math.cos(r) * 0.12, 1.12, z + Math.cos(r) * 0.3 + Math.sin(r) * 0.12), Q = show ? toolModels.quaternion : qB.setFromUnitVectors(gUp, B.set(-Math.sin(r) * 0.5, 0.3, -Math.cos(r) * 0.5).normalize());
+    return [Math.round(x * 100), Math.round(z * 100), Math.round(r * 100), 0, 1, kind ? Object.keys(toolModels.all).indexOf(kind) + 1 : 0, Math.round(P.x * 1000), Math.round(P.y * 1000), Math.round(P.z * 1000), Math.round(Q.x * 1000), Math.round(Q.y * 1000), Math.round(Q.z * 1000), Math.round(Q.w * 1000)];
+  }
+  return [Math.round(me.x * 100), Math.round(me.z * 100), Math.round((me.yaw + Math.PI) * 100), Math.round(me.y * 100), 0]; }
+function readMe(a) { const n = net.av?.net; if (!n) return; const x = num(a[0], -3000, 3000) / 100, z = num(a[1], -500, 2000) / 100; n.walk = Math.hypot(x - n.x, z - n.z) > 0.025 ? 1 : 0; n.x = x; n.z = z; n.r = num(a[2], -1e6, 1e6) / 100; n.y = num(a[3], -50, 50) / 100; n.work = a[4] ? 1 : 0; n.tool = Object.keys(toolModels.all)[(a[5] | 0) - 1] || null;
+  if (n.tool) { (n.tp ??= V()).set(num(a[6], -9000, 9000), num(a[7], 0, 3000), num(a[8], -9000, 9000)).divideScalar(1000); (n.tq ??= new THREE.Quaternion()).set(num(a[9], -1000, 1000), num(a[10], -1000, 1000), num(a[11], -1000, 1000), num(a[12], -1000, 1000)); n.tq.lengthSq() > 1 ? n.tq.normalize() : n.tq.identity(); } }
 const ecoNow = () => ({ t: 'eco', money: game.money, xp: game.xp, served: game.served, stars: game.stars.slice(-20), up: game.up, open: game.open ? 1 : 0, staff: game.staff.map(s => s.client?.seated ? 1 : 0) });
 function readEco(m) {
   const had = game.money, first = !net.eco; net.eco = 'x'; game.money = num(m.money, 0, 1e7); game.xp = num(m.xp, 0, 1e7); game.served = num(m.served, 0, 1e7); game.stars = (Array.isArray(m.stars) ? m.stars : []).slice(-20).map(v => num(v, 1, 5)); for (const u of UPGRADES) game.up[u.id] = num(m.up?.[u.id], 0, u.cost.length) | 0; net.staff = Array.isArray(m.staff) ? m.staff : [];
@@ -904,13 +1043,13 @@ function readEco(m) {
 
 // ---------- كل إطار ----------
 function stepNet(dt) {
-  const a = net.av; if (a) { a.work = clamp((a.work || 0) + (a.net.work ? dt : -dt) * 2.5, 0, 1); a.root.position.y = a.net.y || 0; a.update(dt, camera.position); if (game.tick % 12 === 0) a.hair.detail(false, a.root.position.distanceTo(camera.position) > 5.5); }
-  for (const p of game.people) if (p.later && !p.hair.job) { const l = p.later; p.later = null; l.forEach(d => readHair(p, d)); }
+  const a = net.av; if (a) { a.work = clamp((a.work || 0) + (a.net.work ? dt : -dt) * 2.5, 0, 1); a.root.position.y = a.net.y || 0; a.still = !!a.net.work; if (a.net.tool) { holdTool(a, a.net.tool, a.net.tp, a.net.tq, dt); if (a.reach) (a.reach2 ??= V()).set(0.2, a.reach.y - 0.13, a.reach.z - 0.04); } else if (a.toolKind) { holdTool(a, null); a.reach2 = null; } a.update(dt, camera.position); if (game.tick % 12 === 0) a.hair.detail(false, a.root.position.distanceTo(camera.position) > 5.5); }
+  for (const p of game.people) if (p.later && !p.hair.job) { const l = p.later; p.later = null; l.forEach(f => f()); }
   if (!net.ok) return; net.t += dt; if (net.t < 0.08) return; net.t = 0; net.n++; if ((net.conn.dataChannel?.bufferedAmount || 0) > 400000) return;
-  tell({ t: 'me', a: myRow() }); if (isGuest()) { if (game.client?.seated && net.n % 2) sendHair(game.client); return; }
+  tell({ t: 'me', a: myRow() }); if (isGuest()) { if (game.client?.seated && net.n % 2) { sendHair(game.client); sendCare(game.client); } return; }
   const now = new Set(game.people.map(p => p.id)); for (const id of net.known) if (!now.has(id)) { tell({ t: 'rm', id }); net.known.delete(id); }
-  for (const p of game.people) if (!net.known.has(p.id)) { net.known.add(p.id); p.sent = null; tell({ t: 'add', id: p.id, who: packWho(p.who), samples: p.hair.samples, row: row(p) }); }
-  tell({ t: 'snap', p: game.people.map(row) }); if (net.n % 2) for (const p of game.people) if (p.chair !== undefined && p !== net.client) sendHair(p);
+  for (const p of game.people) if (!net.known.has(p.id)) { net.known.add(p.id); p.sent = p.sentCare = null; tell({ t: 'add', id: p.id, who: packWho(p.who), samples: p.hair.samples, row: row(p) }); }
+  tell({ t: 'snap', p: game.people.map(row) }); if (net.n % 2) for (const p of game.people) if (p.chair !== undefined && p !== net.client) { sendHair(p); sendCare(p); }
   const e = ecoNow(), k = JSON.stringify(e); if (k !== net.eco) { net.eco = k; tell(e); }
 }
 
@@ -918,10 +1057,11 @@ function clearWorld() { for (const p of [...game.people]) remove(p); game.queue.
 function gotGuest(m) { // رسايل من الرفيج لصاحب المحل
   if (m.t === 'me' && Array.isArray(m.a)) readMe(m.a);
   else if (m.t === 'hair' && Array.isArray(m.d)) { const p = byId(m.id); if (p && p === net.client) readHair(p, m.d); }
+  else if (m.t === 'care' && Array.isArray(m.d)) { const p = byId(m.id); if (p && p === net.client) readCare(p, m.d); }
   else if (m.t === 'open') setOpen(!!m.v);
   else if (m.t === 'pay') { const p = byId(m.id); if (p?.bill && p.ready) takePay(p); }
   else if (m.t === 'buy') buy(UPGRADES.find(u => u.id === m.u));
-  else if (m.t === 'done') { const p = byId(m.id); if (!p || p !== net.client || !p.seated || p.done) return; const stars = num(m.stars, 1, 5) | 0; finished(p, stars, round1(num(m.bill, 0, p.who.style.price * 2.2))); toast(`${net.friend} خلّص ${p.who.name}`); }
+  else if (m.t === 'done') { const p = byId(m.id); if (!p || p !== net.client || !p.seated || p.done) return; const stars = num(m.stars, 1, 5) | 0; finished(p, stars, round1(num(m.bill, 0, p.who.style.price * 2.2 + svcPrice(p.who) * 1.2))); toast(`${net.friend} خلّص ${p.who.name}`); }
 }
 function gotHost(m) { // رسايل من صاحب المحل
   if (m.t === 'me' && Array.isArray(m.a)) readMe(m.a);
@@ -930,6 +1070,7 @@ function gotHost(m) { // رسايل من صاحب المحل
   else if (m.t === 'add') { if (byId(m.id) || game.people.length > 30) return; const who = readWho(m.who || {}); if (!who) return; const p = new Person(who, { samples: num(m.samples, 500, 4000) | 0, lazy: true }); p.id = m.id; readRow(p, m.row); p.root.position.set(p.net.x, 0, p.net.z); p.root.rotation.y = p.net.r; p.sit = p.net.sit; scene.add(p.root); game.people.push(p); }
   else if (m.t === 'snap' && Array.isArray(m.p)) for (const a of m.p) { const p = byId(a[0]); if (p) readRow(p, a); }
   else if (m.t === 'hair' && Array.isArray(m.d)) { const p = byId(m.id); if (p && p !== game.client) readHair(p, m.d); }
+  else if (m.t === 'care' && Array.isArray(m.d)) { const p = byId(m.id); if (p && p !== game.client) readCare(p, m.d); }
 }
 
 // ---------- الاتصال ----------
@@ -937,7 +1078,7 @@ const peerOptions = () => window.SALON_PEER || { config: { iceServers: [{ urls: 
 const netSay = (s, bad) => { const e = $('netmsg'); if (e) { e.textContent = s; e.style.color = bad ? '#ff8a80' : ''; } else toast(s, bad); };
 function netOff() { net.ok = false; net.conn = null; clearInterval(net.beat); if (net.av) { net.av.dispose(); net.av = null; } net.known.clear(); net.eco = ''; netChip(); }
 function friendLeft() { // صاحب المحل: يكمل عادي، وزبون الرفيج ما يعلق
-  if (!net.ok) return; const p = net.client, name = net.friend; netOff(); if (p) { if (p.seated && !p.done) { p.hair.setLengths(p.hair.target); p.bill = round1(p.who.style.price * 0.6); p.done = true; toTill(p); } else if (!p.done) p.gone = true; } toast(`${name} طلع من المحل`);
+  if (!net.ok) return; const p = net.client, name = net.friend; netOff(); if (p) { if (p.seated && !p.done) { p.hair.setLengths(p.hair.target); p.care.finishAll(); p.bill = round1(p.who.style.price * 0.6); p.done = true; toTill(p); } else if (!p.done) p.gone = true; } toast(`${name} طلع من المحل`);
 }
 function lostHost(why) { if (net.over) return; net.over = true; netOff(); net.peer?.destroy(); game.mode = 'shop'; ui(); pen.down = false; card(`<h2>انقطع الاتصال</h2><p>${why || 'صاحب المحل طلع أو النت فصل.'}</p><button class="go">ارجع لمحلي</button>`, () => location.reload()); }
 function linked(name) { net.friend = tidy(name) || 'رفيجك'; net.ok = true; net.last = performance.now(); net.av = makeAvatar(net.friend, AVATARS[isGuest() ? 'host' : 'guest']); net.beat = setInterval(() => { tell({ t: 'hb' }); if (performance.now() - net.last > 15000) isGuest() ? lostHost() : (net.conn?.close(), friendLeft()); }, 2000); netChip(); sound.bell(); }
@@ -1014,6 +1155,14 @@ const toolModels = (() => {
   const s = out.scissors = new THREE.Group(); s.blades = [-1, 1].map(k => { const p = new THREE.Group(); p.position.y = 0.075; s.add(p); const bl = part(p, new THREE.ConeGeometry(0.0055, 0.082, 4), steel, 0, -0.036, 0.0015 * k); bl.rotation.x = Math.PI; bl.scale.z = 0.35; part(p, new THREE.CylinderGeometry(0.003, 0.003, 0.05, 8), steel, 0.007 * k, 0.026, 0).rotation.z = -0.28 * k; part(p, new THREE.TorusGeometry(0.0135, 0.0032, 8, 24), gold, 0.02 * k, 0.062, 0); return p; }); part(s, new THREE.SphereGeometry(0.0045, 10, 8), gold, 0, 0.075, 0);
   const r = out.razor = new THREE.Group(); part(r, new RoundedBoxGeometry(0.058, 0.016, 0.002, 2, 0.0009), steel, 0, 0.009, 0); part(r, new RoundedBoxGeometry(0.062, 0.006, 0.005, 2, 0.002), gold, 0, 0.018, 0); part(r, new RoundedBoxGeometry(0.012, 0.11, 0.009, 3, 0.004), wood, 0.036, 0.07, 0).rotation.z = -0.25;
   const f = out.foam = new THREE.Group(); part(f, new THREE.CylinderGeometry(0.013, 0.022, 0.042, 24), hairs, 0, 0.022, 0); part(f, new THREE.CylinderGeometry(0.0145, 0.0145, 0.012, 24), gold, 0, 0.048, 0); part(f, new THREE.CapsuleGeometry(0.012, 0.045, 6, 18), black, 0, 0.082, 0);
+  const blue = std('#2f8fb5', 0.5), sponge = std('#f2c14b', 0.95), white = std('#f7f5ef', 0.8), dark = std('#23242a', 0.4);
+  { const o = out.sponge = new THREE.Group(); part(o, new RoundedBoxGeometry(0.05, 0.022, 0.036, 4, 0.009), sponge, 0, 0.013, 0); part(o, new RoundedBoxGeometry(0.05, 0.007, 0.036, 3, 0.003), blue, 0, 0.026, 0); }
+  { const o = out.tweezer = new THREE.Group(); for (const k of [-1, 1]) part(o, new RoundedBoxGeometry(0.0035, 0.1, 0.007, 2, 0.0012), steel, 0.004 * k, 0.052, 0).rotation.z = -0.05 * k; part(o, new RoundedBoxGeometry(0.009, 0.016, 0.008, 2, 0.002), gold, 0, 0.103, 0); }
+  { const o = out.dropper = new THREE.Group(); part(o, new THREE.ConeGeometry(0.004, 0.034, 12), std('#e8f2f4', 0.1, 0, { transparent: true, opacity: 0.6 }), 0, 0.017, 0).rotation.x = Math.PI; part(o, new THREE.CylinderGeometry(0.008, 0.007, 0.02, 16), gold, 0, 0.043, 0); part(o, new THREE.CapsuleGeometry(0.0085, 0.018, 5, 14), dark, 0, 0.068, 0); }
+  { const o = out.brush = new THREE.Group(); part(o, new RoundedBoxGeometry(0.036, 0.026, 0.01, 3, 0.004), hairs, 0, 0.013, 0); part(o, new RoundedBoxGeometry(0.038, 0.014, 0.012, 3, 0.003), gold, 0, 0.032, 0); part(o, new RoundedBoxGeometry(0.014, 0.095, 0.009, 3, 0.004), dark, 0, 0.085, 0); }
+  { const o = out.towel = new THREE.Group(); part(o, new RoundedBoxGeometry(0.075, 0.018, 0.055, 4, 0.008), white, 0, 0.012, 0); part(o, new RoundedBoxGeometry(0.076, 0.006, 0.056, 3, 0.002), blue, 0, 0.012, 0); part(o, new RoundedBoxGeometry(0.06, 0.016, 0.045, 4, 0.007), white, 0, 0.027, 0); }
+  { const o = out.shower = new THREE.Group(); part(o, new THREE.CylinderGeometry(0.026, 0.02, 0.014, 28), steel, 0, 0.05, 0); part(o, new THREE.CylinderGeometry(0.023, 0.023, 0.003, 28), dark, 0, 0.0425, 0); part(o, new THREE.CapsuleGeometry(0.0095, 0.085, 6, 16), steel, 0, 0.108, 0); }
+  { const o = out.strip = new THREE.Group(); part(o, new RoundedBoxGeometry(0.045, 0.0015, 0.016, 3, 0.0007), white, 0, 0.004, 0); }
   for (const k in out) { out[k].visible = false; g.add(out[k]); } g.scale.setScalar(0.82); scene.add(g); g.all = out; return g;
 })();
 
@@ -1041,10 +1190,10 @@ function aim(x, y, strands) {
   const c = game.client; if (game.mode !== 'cut' || !c?.seated) return null; const h = c.hair;
   ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, camera);
   c.head.updateWorldMatrix(true, false); local.copy(ray.ray).applyMatrix4(inv.copy(c.head.matrixWorld).invert()); local.direction.normalize();
-  const hit = h.hitScalp(local), wide = 1 + 0.18 * game.up.wide, radius = TOOLS[game.tool].radius * wide;
+  const hit = h.hitScalp(local), wide = 1 + 0.18 * game.up.wide, radius = (game.tool === 'svc' ? 0.027 : TOOLS[game.tool].radius) * wide;
   if (!strands) {
     const s = h.surface(local, hit); if (!s) return null;
-    return { p: s.p, n: headNormal(s.skin, V()), radius, cells: () => { const u = h.nearScalp(s.skin, radius); return hit && hit.p.distanceTo(s.skin) > 0.004 ? [...new Set([...u, ...h.nearScalp(hit.p, radius * 0.7)])] : u; }, over: () => h.hanging(s.skin, radius) };
+    return { p: s.p, skin: hit ? hit.p : s.skin, n: headNormal(s.skin, V()), radius, cells: () => { const u = h.nearScalp(s.skin, radius); return hit && hit.p.distanceTo(s.skin) > 0.004 ? [...new Set([...u, ...h.nearScalp(hit.p, radius * 0.7)])] : u; }, over: () => h.hanging(s.skin, radius) };
   }
   const s = h.nearStrands(local, radius, hit ? hit.t + 0.05 : 9), more = { radius, cells: () => s.cells };
   if (hit) return { p: s.p && s.p.distanceTo(hit.p) < 0.14 ? s.p : hit.p, n: headNormal(hit.p, V()), ...more };
@@ -1052,7 +1201,7 @@ function aim(x, y, strands) {
 }
 
 function useTool(x, y, dt, move) {
-  const c = game.client, h = c.hair, t = game.tool, a = aim(x, y, t === 'scissors'); if (!a) return;
+  const c = game.client, h = c.hair, t = game.tool, a = aim(x, y, t === 'scissors'); if (!a) return; if (t === 'svc') return useService(a, dt);
   let cutMm = 0, cells = 0, sample = -1; const chop = (i, floor, max) => { const v = h.cut(i, floor, max); if (v > 0.05) { cutMm += v; cells++; sample = i; } };
   if (t === 'clippers') { const speed = 380 * (1 + 0.7 * game.up.motor) * dt; const mm = GUARD_MM[TOOLS.clippers.n], cells = a.cells(); for (const i of cells) if (!h.foam[i]) chop(i, h.floorFor(i, mm), speed + h.len[i] * 4 * dt); for (const [i, arc] of a.over()) if (!h.foam[i]) chop(i, Math.max(arc, h.target[i], mm), speed + h.len[i] * 4 * dt); }
   if (t === 'scissors' && pen.snip <= 0) { pen.snip = 0.14; sound.snip(); pen.open = 1; const floor = TOOLS.scissors.n * 10; for (const i of a.cells()) if (h.region[i] < BEARD) chop(i, h.floorFor(i, floor), Math.max(8, (h.len[i] - floor) * 0.6)); }
@@ -1069,18 +1218,48 @@ function useTool(x, y, dt, move) {
     game.touched = true; for (let k = 0, many = Math.min(3, 1 + (cutMm / 60 | 0)); k < many; k++) { h.at(sample, h.len[sample], A); c.head.localToWorld(A); B.copy(a.n).transformDirection(c.head.matrixWorld); clippings.add(A, V(B.x * 0.45 + rand(-0.2, 0.2), rand(0, 0.35), B.z * 0.45 + rand(-0.2, 0.2)), V(0.28, clamp(cutMm / cells / 1000, 0.005, 0.026), 0.28), 9999, h.base); }
   }
 }
+// ---------- الخدمات: لصقة، تنظيف وجه، غسيل، صبغة ----------
+const job = () => game.tool === 'svc' ? game.client?.care.jobs[game.svc] : null, stepOf = j => j && !j.done ? j.s.steps[j.step] : null, toolKind = () => game.tool === 'svc' ? stepOf(job())?.tool || null : game.tool;
+function useService(a, dt) {
+  const p = game.client, c = p.care, j = job(), s = stepOf(j); if (!s || s.do === 'wait') return; game.touched = true; const move = pen.lastS ? Math.min(0.05, a.p.distanceTo(pen.lastS)) : 0; pen.lastS = a.p.clone(); const face = s.what === 'cream' || s.what === 'mask';
+  if (s.do === 'paint' || s.do === 'wipe') {
+    const on = s.do === 'paint', r = a.radius, near = face ? c.underPen(local, r) : a.cells().filter(i => s.what === 'oil' ? p.hair.region[i] === BEARD : p.hair.region[i] < BEARD); let n = 0; for (const i of near) if (c.set(s.what, i, on)) n++;
+    if (n && Math.random() < 0.3) sound.hiss(on ? 0.07 : 0.1, 0.09, s.tool === 'shower' ? 1800 : 2600, 0, 1.4);
+    if (s.tool === 'shower') { A.copy(a.p).applyMatrix4(p.head.matrixWorld); B.copy(a.n).transformDirection(p.head.matrixWorld); for (let k = 0; k < 2; k++) mist.add(V(A.x + B.x * 0.05 + rand(-0.02, 0.02), A.y + B.y * 0.05, A.z + B.z * 0.05 + rand(-0.02, 0.02)), V(-B.x * 0.5 + rand(-0.15, 0.15), -B.y * 0.5 - 0.2, -B.z * 0.5 + rand(-0.15, 0.15)), V(1, 1, 1).multiplyScalar(rand(0.0012, 0.0026)), rand(0.25, 0.6), WATER, 3); }
+    j.v = on ? c.share(s.what) : 1 - c.share(s.what); if (j.v > (face ? 0.88 : 0.9)) { for (const i of face ? c.all : c.targets(s.what)) c.set(s.what, i, on); nextStep(j); }
+  } else if (s.do === 'put') { const d = s.what === 'strip' ? a.p.distanceTo(c.face.nose) : a.skin.z > 0.02 ? 0 : 1; if (d < 0.034) { c[s.what] = 1; sound.hiss(0.12, 0.2, 900); nextStep(j); } }
+  else if (s.do === 'peel') { const m = c[s.what + 'Mesh'], at = s.what === 'strip' ? c.face.nose : A.set(0, -0.05, 0.09); if (a.p.distanceTo(at) < 0.075) { j.v = Math.min(1, j.v + move * (s.what === 'strip' ? 7 : 9)); m.position.z = j.v * 0.014; m.position.y = m.userData.y - j.v * 0.004; if (move > 0.001 && Math.random() < 0.4) sound.hiss(0.05, 0.12, 5200, 0, 3); }
+    if (j.v >= 1) { c[s.what] = 2; m.position.set(0, m.userData.y, 0); if (s.what === 'strip') { p.wince = 0.7; game.shake = 0.12; sound.hiss(0.12, 0.35, 4200, 0, 2); toast('آخ! بس نظيف'); } nextStep(j); } }
+}
+const WATER = new THREE.Color('#bfe3f5');
+function nextStep(j) { pen.lastS = null; j.step++; j.t = j.v = 0; sound.tone(1175, 0.16, 0.1, 'triangle'); if (j.step >= j.s.steps.length) { j.done = true; if (j.s.id === 'oil') game.client.care.absorb = 2.2; sound.tone(1760, 0.3, 0.1, 'triangle', 0.09); if (j.s.id !== 'strip') toast({ face: 'وجهه صار يلمع', mask: 'بشرته صارت ناعمة', towel: 'ارتاح وايد', wash: 'شعره نظيف وريحته حلوة', dye: 'اللون طالع حلو', oil: 'لحيته صارت تلمع' }[j.s.id]); pen.down = false; } svcRows(); svcHint(); }
+function stepService(dt) { const p = game.client; if (!p?.care.on) return; for (const j of p.care.jobs) { const s = stepOf(j); if (s?.do === 'wait') { j.t += dt; if (j.t >= s.s) nextStep(j); } } if (game.mode === 'cut' && game.tick % 8 === 0) { svcRows(); if (stepOf(job())?.do === 'wait') svcHint(); } }
+function pickService(i) {
+  const p = game.client, j = p.care.jobs[i]; if (j.done) return toast('خلصنا هالخدمة'); if (j.s.last && !j.step && !j.v && p.hair.score().value < 0.75) return toast(`خلّص القص أول، وبعدها ${j.s.name}`);
+  p.care.open(); game.svc = i; game.tool = 'svc'; for (const b of $('rows').children) b.setAttribute('aria-pressed', b.dataset.s === String(i)); game.section = 0; $('bar').querySelectorAll('[data-t]').forEach(b => b.classList.remove('on')); if (/cream|mask|strip|towel|oil/.test(j.s.steps[0].what)) setView('front'); svcHint();
+}
+function svcHint() { if (game.tool !== 'svc') return; const j = job(), s = stepOf(j); $('nums').innerHTML = `<span style="color:var(--ink);font-size:16px;padding:10px 14px">${s ? s.text + (s.do === 'wait' ? ` (${Math.ceil(s.s - j.t)})` : '') : 'خلصنا، كمّل الباقي أو اضغط خلّصت'}</span>`; }
+function svcRows() { const c = game.client?.care; if (!c) return; for (const b of $('rows').querySelectorAll('[data-s]')) { const j = c.jobs[b.dataset.s]; if (!j) continue; const i = b.querySelector('i'), n = j.s.steps.length; b.classList.toggle('done', j.done); if (j.done) { if (!i.firstElementChild) i.innerHTML = CHECK; } else i.textContent = Math.round((j.step + Math.min(1, stepOf(j).do === 'wait' ? j.t / stepOf(j).s : j.v)) / n * 100) + '%'; } }
+const svcPrice = (w, done) => (w.services || []).reduce((a, s, i) => a + (done && !done[i]?.done ? 0 : s.price), 0);
+
 function snapshot() { const h = game.client.hair; game.undo.push({ len: h.len.slice(), foam: h.foam.slice(), nicks: game.client.nickCount || 0 }); if (game.undo.length > 25) game.undo.shift(); }
 function undo() { const s = game.undo.pop(), c = game.client; if (!s || !c) return toast('ما في شي ترجعه'); c.hair.foam.set(s.foam); c.hair.setLengths(s.len); drawFoam(); while ((c.nickCount || 0) > s.nicks) { c.nickCount--; c.nicks.pop()?.removeFromParent(); } sound.click(); live(); }
 
 // خطوط الدليل: شرطات على حدود المناطق
-const guides = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.00075, 0.0042, 3, 6), new THREE.MeshBasicMaterial({ color: '#ffd35c', transparent: true, opacity: 0.9, depthTest: false, toneMapped: false }), 420); guides.renderOrder = 5; guides.frustumCulled = false; guides.count = 0; guides.dots = [];
+const guides = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.00075, 0.0042, 3, 6), new THREE.MeshBasicMaterial({ color: '#ffd35c', transparent: true, opacity: 0.9, depthTest: false, toneMapped: false }), 900); guides.renderOrder = 5; guides.frustumCulled = false; guides.count = 0; guides.dots = [];
 function buildGuides(c) {
   const h = c.hair, t = c.who.style.t, dots = guides.dots = [], o = new THREE.Object3D(); headMap = h.map;
   const line = (f, ok) => { let prev = null; for (let az = -178; az <= 178; az += 3.4) { const a = Math.abs(az), el = f(a); if (!ok(a, el)) { prev = null; continue; } const r = az / 57.3, e = el / 57.3, d = V(Math.sin(r) * Math.cos(e), Math.sin(e), Math.cos(r) * Math.cos(e)), p = d.clone().multiplyScalar(headRadius(d.x, d.y, d.z)), n = headNormal(p, V()); let best = 0, bd = 9; for (let i = 0; i < h.count; i++) { const q = (h.root[i * 3] - p.x) ** 2 + (h.root[i * 3 + 1] - p.y) ** 2 + (h.root[i * 3 + 2] - p.z) ** 2; if (q < bd) { bd = q; best = i; } } if (prev) dots.push({ p, n, i: best, dir: p.clone().sub(prev).normalize() }); prev = p; } };
   const inside = (a, el) => across(hairline, a, el) > 1;
-  if (t[TOP]) { line(a => mix(24, 40, smooth(42, 66, a)), (a, el) => a > 50 && inside(a, el)); line(() => 22, inside); line(() => 4, inside); }
+  const st = c.who.style;
+  if (t[TOP] && !st.map && !st.warp) { line(a => mix(24, 40, smooth(42, 66, a)), (a, el) => a > 50 && inside(a, el)); line(() => 22, inside); line(() => 4, inside); }
+  else if (t[TOP]) { // القصات الخاصة: ندور على الحدود بين المناطق نفسها
+    const at = (az, el) => { const r = az / 57.3, e = el / 57.3; return V(Math.sin(r) * Math.cos(e), Math.sin(e), Math.cos(r) * Math.cos(e)); }, reg = (az, el) => { const d = at(az, el); return regionAt(d.x, d.y, d.z, c.who); }, skin = (az, el) => { const d = at(az, el); return d.multiplyScalar(headRadius(d.x, d.y, d.z)); }, same = (a, b) => a === b || a > LOW || b > LOW || !a || !b || t[a].mm === t[b].mm;
+    const put = (az, el, d) => { const p = skin(az, el); let best = 0, bd = 9; for (let i = 0; i < h.count; i++) { const q = (h.root[i * 3] - p.x) ** 2 + (h.root[i * 3 + 1] - p.y) ** 2 + (h.root[i * 3 + 2] - p.z) ** 2; if (q < bd) { bd = q; best = i; } } dots.push({ p, n: headNormal(p, V()), i: best, dir: d }); };
+    for (let el = -44; el < 86; el += 3.4) { const w = Math.max(3.4, 3.4 / Math.cos(el / 57.3)); for (let az = -180; az < 180; az += w) { if (!inside(Math.abs(az), el)) continue; const r = reg(az, el); if (!same(r, reg(az, el + 3.4))) put(az, el + 1.7, skin(az + 1, el + 1.7).sub(skin(az, el + 1.7)).normalize()); if (!same(r, reg(az + w, el))) put(az + w / 2, el, skin(az + w / 2, el + 1).sub(skin(az + w / 2, el)).normalize()); } }
+  }
   if (t[EDGE]) { line(cheek, a => a > 13 && a < 79); }
-  guides.count = Math.min(420, dots.length); c.head.add(guides); void o;
+  guides.count = Math.min(900, dots.length); c.head.add(guides); void o;
 }
 const gObj = new THREE.Object3D(), gUp = V(0, 1, 0);
 function stepGuides() {
@@ -1098,10 +1277,10 @@ function stepTool(dt) {
     for (let k = 1; k <= n; k++) { const x = mix(pen.lx, pen.x, k / n), y = mix(pen.ly, pen.y, k / n); let move = 0; if (game.tool === 'razor') { const a = aim(x, y, false); if (a) { move = pen.last ? a.p.distanceTo(pen.last) : 0; pen.last = a.p; } else pen.last = null; } useTool(x, y, dt / n, move); }
     pen.lx = pen.x; pen.ly = pen.y;
   }
-  sound.run(active && game.tool === 'clippers' ? 0.16 : 0);
+  if (!active) pen.lastS = null; sound.run(active && game.tool === 'clippers' ? 0.16 : 0);
   const a = pen.over && pen.mode !== 'orbit' && game.mode === 'cut' ? aim(pen.x, pen.y, game.tool === 'scissors') : null;
   toolModels.visible = ringMesh.visible = !!a; cv.style.cursor = a ? 'none' : game.mode === 'cut' ? 'grab' : 'default'; if (!a) return;
-  for (const k in toolModels.all) toolModels.all[k].visible = k === game.tool;
+  for (const k in toolModels.all) toolModels.all[k].visible = k === toolKind();
   const m = game.client.head.matrixWorld; A.copy(a.p).applyMatrix4(m); B.copy(a.n).transformDirection(m); C.copy(camera.position).sub(A).normalize();
   ringMesh.position.copy(A).addScaledVector(B, 0.001); ringMesh.quaternion.setFromUnitVectors(Zaxis, B); ringMesh.scale.setScalar(a.radius);
   S.set(1, 0, 0).applyQuaternion(camera.quaternion); N.copy(B).multiplyScalar(0.75).addScaledVector(S, 0.75).addScaledVector(C, 0.35); N.y -= 0.35; N.normalize(); // الأداة تميل لليمين عشان ما تغطي الشعر
@@ -1179,7 +1358,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); if (game.mode === 'cut')
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return; keys[e.code] = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); if (e.repeat) return; if (e.code === 'KeyE' || e.code === 'Enter' && game.mode === 'walk') use();
   if (game.mode !== 'cut') return; if (e.code === 'Escape') stopCut(); if (e.code === 'KeyZ') undo(); if (e.code === 'KeyG') guide(); const i = '1234'.indexOf(e.key); if (i >= 0) selectTool(Object.keys(TOOLS)[i]);
-  const o = TOOLS[game.tool], d = { ArrowRight: -1, ArrowLeft: 1 }[e.key]; if (d && o.nums.length) selectTool(game.tool, o.nums[clamp(o.nums.indexOf(o.n) + d, 0, o.nums.length - 1)]);
+  const o = TOOLS[game.tool], d = { ArrowRight: -1, ArrowLeft: 1 }[e.key]; if (d && o?.nums.length) selectTool(game.tool, o.nums[clamp(o.nums.indexOf(o.n) + d, 0, o.nums.length - 1)]);
 });
 addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
@@ -1224,15 +1403,16 @@ function startCut() {
 }
 function stopCut() { if (game.mode !== 'cut') return; pen.down = false; game.mode = 'walk'; if (game.client) game.client.still = false; me.x = myChair().x + 0.75; me.z = 0.1; me.yaw = 0.45; me.pitch = -0.1; guides.visible = false; ui(); }
 function finish() {
-  const p = game.client; if (game.mode !== 'cut') return; if (!game.touched) return toast('ما قصيت شي للحين');
-  const s = p.hair.score(), nicks = p.nickCount || 0, final = Math.max(0, s.value - nicks * 0.06), stars = 1 + [0.5, 0.68, 0.82, 0.91].filter(v => final >= v).length, extras = Object.keys(p.extra).length, price = stars === 1 ? 0 : round1(p.who.style.price * [0, 0, 0.6, 0.85, 1, 1.15][stars]), tip = stars < 3 ? 0 : round1(p.who.style.price * (stars - 2) * (0.06 + 0.05 * extras)); game.mode = 'result'; pen.down = false; sound.run(0); stars > 2 ? sound.cash() : sound.sad(); ui();
+  const p = game.client; if (game.mode !== 'cut') return; if (!game.touched) return toast('ما قصيت شي للحين'); const care = p.care, miss = care.jobs.filter(j => !j.done), wetNow = care.on && (care.wet.some(v => v) || (care.hair.some(v => v) && !care.absorb) || care.strip === 1 || care.towel === 1);
+  if (wetNow) return toast('كمّل الخدمة أول، ما يصير يقوم جذي', true); if (miss.length && !p.warned) { p.warned = true; return toast(`باقي ${miss.map(j => j.s.name).join(' و')}. اضغط مرة ثانية إذا تبي تخلّص`, true); }
+  const s = p.hair.score(), nicks = p.nickCount || 0, final = Math.max(0, s.value - nicks * 0.06 - miss.length * 0.07), stars = 1 + [0.5, 0.68, 0.82, 0.91].filter(v => final >= v).length, extras = Object.keys(p.extra).length, price = stars === 1 ? 0 : round1(p.who.style.price * [0, 0, 0.6, 0.85, 1, 1.15][stars] + svcPrice(p.who, care.jobs)), tip = stars < 3 ? 0 : round1(p.who.style.price * (stars - 2) * (0.06 + 0.05 * extras)); game.mode = 'result'; pen.down = false; sound.run(0); stars > 2 ? sound.cash() : sound.sad(); ui();
   const talk = stars === 5 ? ['يا سلام! بالضبط مثل الصورة.', 'ما شاء الله عليك، شغل مرتب!'] : stars === 4 ? ['حلو! عجبني.', 'وايد زين، شكراً.'] : stars === 3 ? ['زين، بس مو مثل الصورة بالضبط.'] : ['شنو هذا؟ مو هذي اللي طلبتها!'];
-  const worst = Object.entries(s.regions).sort((a, b) => a[1].v - b[1].v)[0], hint = worst && worst[1].v < 0.88 ? `${REGION_NAMES[worst[0]]}: ${worst[1].e > 0 ? 'باقي شعر أطول من المطلوب' : 'انقص أكثر من المطلوب'}.` : '';
-  card(`<h2>${pick(talk)}</h2><div class="stars" aria-label="${stars} من 5">${STAR.repeat(5)}</div><div class="three">${['المطلوب', 'شغلك', 'الأغلاط'].map(t => `<figure><canvas width="360" height="450"></canvas><figcaption>${t}</figcaption></figure>`).join('')}</div>${hint || nicks ? `<p>${hint} ${nicks ? `الجروح: ${nicks}` : ''}</p>` : ''}
+  const worst = Object.entries(s.regions).sort((a, b) => a[1].v - b[1].v)[0], hint = worst && worst[1].v < 0.88 ? `${p.who.style.names?.[worst[0]] || REGION_NAMES[worst[0]]}: ${worst[1].e > 0 ? 'باقي شعر أطول من المطلوب' : 'انقص أكثر من المطلوب'}.` : '';
+  card(`<h2>${pick(talk)}</h2><div class="stars" aria-label="${stars} من 5">${STAR.repeat(5)}</div><div class="three">${['المطلوب', 'شغلك', 'الأغلاط'].map(t => `<figure><canvas width="360" height="450"></canvas><figcaption>${t}</figcaption></figure>`).join('')}</div>${hint || nicks || miss.length ? `<p>${hint} ${miss.length ? `طلب ${miss.map(j => j.s.name).join(' و')} وما سويته.` : ''} ${nicks ? `الجروح: ${nicks}` : ''}</p>` : ''}
    <div class="sum"><div><b>${Math.round(final * 100)}%</b><span>المطابقة</span></div><div><b>${price}</b><span>السعر د.ب</span></div><div><b>${tip}</b><span>البقشيش د.ب</span></div></div><button class="go">خلّص، وخله يروح للكاشير</button><button class="go alt" id="more">ارجع أعدّل عليه</button>`, () => {
-    game.mode = 'cut'; stopCut(); foamMesh.count = 0; foamMesh.removeFromParent(); guides.removeFromParent(); closeStudio(); if (isGuest()) { sendHair(p); p.done = true; tell({ t: 'done', id: p.id, stars, bill: round1(price + tip) }); } else finished(p, stars, round1(price + tip));
+    game.mode = 'cut'; stopCut(); foamMesh.count = 0; foamMesh.removeFromParent(); guides.removeFromParent(); closeStudio(); if (isGuest()) { sendHair(p); sendCare(p); p.done = true; tell({ t: 'done', id: p.id, stars, bill: round1(price + tip) }); } else finished(p, stars, round1(price + tip));
   }); $('more').onclick = () => { hide(); game.mode = 'cut'; ui(); }; $('card').querySelectorAll('.stars svg').forEach((e, i) => i < stars && e.classList.add('on'));
-  const c = $('card').querySelectorAll('canvas'); photograph([{ canvas: c[0], yaw: 0.75 }, { canvas: c[1], yaw: 0.75, len: p.hair.len }, { canvas: c[2], yaw: 0.75, len: p.hair.len, mode: 'guide' }]);
+  const c = $('card').querySelectorAll('canvas'); photograph([{ canvas: c[0], yaw: 0.75 }, { canvas: c[1], yaw: 0.75, len: p.hair.len, dye: p.hair.dye || 0 }, { canvas: c[2], yaw: 0.75, len: p.hair.len, dye: p.hair.dye || 0, mode: 'guide' }]);
 }
 function finished(p, stars, bill) { game.stars.push(stars); game.served++; game.xp += stars; p.bill = bill; p.done = true; p.mood = stars > 2 ? 1 : 0; if (bill) toTill(p); else { toast('راح بدون ما يدفع', true); sound.sad(); leaveChair(p); } rank(); hud(); save(); }
 function leaveChair(p) { p.setCape(false); p.seated = false; p.slideTo(V(CHAIRS[p.chair].x, 0, -0.42), 0, 0, 0.8, () => { if (p.chair === 0) game.client = null; if (net.client === p) net.client = null; away(p); }); }
@@ -1251,22 +1431,27 @@ function shootOrder() { const s = game.studio; if (!s?.shots?.length) return; co
 function photograph(jobs) {
   const p = game.studio, w = Math.min(520, innerWidth, innerHeight / 1.25), h = w * 1.25, r = renderer.getPixelRatio(); p.hair.finish(); p.still = true; p.hair.detail(true); if (!p.cape.visible) p.setCape(true); photoScene.add(p.root); p.update(0); p.root.updateMatrixWorld(true); const c = p.head.getWorldPosition(V());
   renderer.setScissorTest(true); renderer.setViewport(0, innerHeight - h, w, h); renderer.setScissor(0, innerHeight - h, w, h);
-  for (const j of jobs) { p.hair.mode = j.mode || 'plain'; p.hair.setLengths(j.len || p.hair.target); photoCam.position.set(c.x + Math.sin(j.yaw) * 0.78, c.y + 0.05, c.z + Math.cos(j.yaw) * 0.78); photoCam.lookAt(c.x, c.y - 0.02, c.z); renderer.render(photoScene, photoCam); j.canvas.getContext('2d').drawImage(renderer.domElement, 0, 0, w * r, h * r, 0, 0, j.canvas.width, j.canvas.height); }
+  for (const j of jobs) { p.hair.mode = j.mode || 'plain'; if (p.who.services.some(s => s.id === 'dye')) { p.care.open(); j.dye === undefined ? p.care.dyeAll() : j.dye ? p.hair.dye.set(j.dye) : p.hair.dye.fill(0); } p.hair.setLengths(j.len || p.hair.target); photoCam.position.set(c.x + Math.sin(j.yaw) * 0.78, c.y + 0.05, c.z + Math.cos(j.yaw) * 0.78); photoCam.lookAt(c.x, c.y - 0.02, c.z); renderer.render(photoScene, photoCam); j.canvas.getContext('2d').drawImage(renderer.domElement, 0, 0, w * r, h * r, 0, 0, j.canvas.width, j.canvas.height); }
   renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); photoScene.remove(p.root);
 }
 
 function applyUpgrades() {
-  shop.lounge.visible = game.up.lounge > 0; const helper = (id, style, seed) => { const who = makeCustomer(seed, 1); Object.assign(who, { man: PEOPLE.men.find(m => m.id === id), style: STYLES[style], beard: false, side: 1, wave: 0, hair: HAIR[id === 'm06' ? 6 : 2] }); who.start = { [TOP]: 80, [HIGH]: 50, [MID]: 42, [LOW]: 34 }; const p = new Person(who, { samples: 1500 }); p.hair.setLengths(p.hair.target); scene.add(p.root); return p; };
+  shop.lounge.visible = game.up.lounge > 0; const helper = (id, style, seed) => { const who = makeCustomer(seed, 1); Object.assign(who, { man: PEOPLE.men.find(m => m.id === id), style: STYLES[style], beard: false, services: [], side: 1, wave: 0, hair: HAIR[id === 'm06' ? 6 : 2] }); who.start = { [TOP]: 80, [HIGH]: 50, [MID]: 42, [LOW]: 34 }; const p = new Person(who, { samples: 1500 }); p.hair.setLengths(p.hair.target); scene.add(p.root); return p; };
   while (game.staff.length < game.up.staff) { const k = game.staff.length, c = CHAIRS[k + 1], p = helper('m10', k ? 0 : 3, 70 + k); p.root.position.set(c.x + 0.52, 0, c.z - 0.22); p.root.rotation.y = -1.25; game.staff.push({ p, client: null, work: 0 }); }
   if (game.up.cashier && !game.cashier) { game.cashier = helper('m06', 2, 90); game.cashier.root.position.set(4.1, 0, -0.62); game.cashier.root.rotation.y = -1.0; }
 }
+const toolQ = new THREE.Quaternion(), toolP = V(), toolN = V();
+function staffTool(s, c, dt) { // الموظف يمسك أداة وتتحرك حوالين الراس
+  if (!c) { holdTool(s.p, null); s.p.reach2 = null; return; } s.time = (s.time || 0) + dt; const t = s.time, h = c.head.getWorldPosition(toolP), base = Math.atan2(s.p.root.position.x - h.x, s.p.root.position.z - h.z), f = base + 0.75 * Math.sin(t * 0.7); toolN.set(Math.sin(f), 0.35 + 0.4 * Math.sin(t * 0.43), Math.cos(f)).normalize(); toolQ.setFromUnitVectors(Yaxis, toolN); h.addScaledVector(toolN, 0.105 + 0.006 * Math.sin(t * 9));
+  holdTool(s.p, Math.floor(t / 11) % 2 ? 'scissors' : 'clippers', h, toolQ, dt); if (s.p.reach) (s.p.reach2 ??= V()).set(0.2, s.p.reach.y - 0.13, s.p.reach.z - 0.04);
+}
 function stepStaff(dt) {
-  if (isGuest()) { game.staff.forEach((s, k) => { const busy = !!net.staff[k]; s.p.root.visible = k + 1 !== NET_SEAT || busy; s.p.work = clamp((s.p.work || 0) + (busy ? dt : -dt) * 2.5, 0, 1); s.p.still = busy; s.p.update(dt, camera.position); }); game.cashier?.update(dt, camera.position); return; }
+  if (isGuest()) { game.staff.forEach((s, k) => { const busy = !!net.staff[k]; s.p.root.visible = k + 1 !== NET_SEAT || busy; s.p.work = clamp((s.p.work || 0) + (busy ? dt : -dt) * 2.5, 0, 1); s.p.still = busy; staffTool(s, busy ? game.people.find(p => p.seated && p.chair === k + 1) : null, dt); s.p.update(dt, camera.position); }); game.cashier?.update(dt, camera.position); return; }
   game.staff.forEach((s, k) => {
-    const c = s.client, busy = c?.seated; s.p.work = clamp((s.p.work || 0) + (busy ? dt : -dt) * 2.5, 0, 1); s.p.still = busy; s.p.update(dt, camera.position);
+    const c = s.client, busy = c?.seated; s.p.work = clamp((s.p.work || 0) + (busy ? dt : -dt) * 2.5, 0, 1); s.p.still = busy; staffTool(s, busy ? c : null, dt); s.p.update(dt, camera.position);
     const lent = k + 1 === NET_SEAT && net.ok; s.p.root.visible = !lent || !!c; // كرسي الرفيج
     if (!c && !lent && !(k + 1 === NET_SEAT && net.client)) { const w = game.queue.filter(q => q?.waiting); if (w.length && (game.client || w.length > 1)) toChair(w[0], k + 1); }
-    if (busy) { s.work += dt / 45; const h = c.hair, n = Math.ceil(h.count * dt / 32); for (let q = 0; q < n; q++) { s.i = ((s.i || 0) + 1) % h.count; if (h.len[s.i] > h.target[s.i]) { h.len[s.i] = h.target[s.i]; h.draw(s.i); } } if (s.work >= 1) { h.setLengths(h.target); c.bill = round1(c.who.style.price * 0.6); c.done = c.auto = true; s.client = null; toTill(c); } }
+    if (busy) { s.work += dt / 45; const h = c.hair, n = Math.ceil(h.count * dt / 32); for (let q = 0; q < n; q++) { s.i = ((s.i || 0) + 1) % h.count; if (h.len[s.i] > h.target[s.i]) { h.len[s.i] = h.target[s.i]; h.draw(s.i); } } if (s.work >= 1) { h.setLengths(h.target); c.care.finishAll(); c.bill = round1((c.who.style.price + svcPrice(c.who)) * 0.6); c.done = c.auto = true; s.client = null; toTill(c); } }
   });
   game.cashier?.update(dt, camera.position); for (const p of game.people) if (p.ready && (p.auto || game.up.cashier)) { p.wait += dt; if (p.wait > 1.8) { takePay(p); break; } }
 }
@@ -1310,15 +1495,15 @@ function extra(k, b) { // اللمسات اللي ترفع البقشيش
 }
 const CHECK = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.500 4.500L19 7.500"/></svg>';
 function showOrder(p) {
-  const w = p.who; $('who').querySelector('h2').textContent = w.style.name; $('who').querySelector('span').textContent = w.name; $('say').textContent = `«${w.style.say}»`; $('bar').querySelectorAll('.x').forEach(b => b.classList.toggle('used', !!p.extra[b.dataset.x])); game.dings = {};
-  $('rows').innerHTML = [TOP, HIGH, MID, LOW, BEARD, EDGE].filter(r => w.style.t[r] || (r === BEARD && w.beard) || (r === TOP)).map(r => { const t = w.style.t[r]; return `<button data-r="${r}"><span>${t || r !== TOP ? REGION_NAMES[r] : 'الشعر'}</span><b>${t ? t.label : 'لا تلمسها'}</b><i></i></button>`; }).join('');
-  $('rows').querySelectorAll('button').forEach(b => b.onclick = () => { const r = +b.dataset.r, t = w.style.t[r], h = p.hair; sound.click(); if (t) selectTool(t.tool, t.n); section(r); h.flash = r; h.redraw(); clearTimeout(game.flash); game.flash = setTimeout(() => { h.flash = 0; h.redraw(); }, 800); if (r >= BEARD) setView('front'); });
-  game.guide = false; $('guide').classList.remove('on'); const first = w.style.t[TOP] ? TOP : BEARD; section(first); const f = w.style.t[first]; $('dock').hidden = false; selectTool(f.tool, f.n); live(true);
+  const w = p.who; $('who').querySelector('h2').textContent = w.style.name; $('who').querySelector('span').textContent = w.name; $('say').textContent = `«${[w.style.say, ...w.services.map(s => s.id === 'dye' ? `${s.say} ${DYES[w.dye][0]}.` : s.say)].join(' ')}»`; $('bar').querySelectorAll('.x').forEach(b => b.classList.toggle('used', !!p.extra[b.dataset.x])); game.dings = {};
+  $('rows').innerHTML = [TOP, HIGH, MID, LOW, BEARD, EDGE].filter(r => (w.style.t[r] && p.hair.region.includes(r)) || (r === BEARD && w.beard) || (r === TOP)).map(r => { const t = w.style.t[r]; return `<button data-r="${r}"><span>${t || r !== TOP ? (w.style.names?.[r] || REGION_NAMES[r]) : 'الشعر'}</span><b>${t ? t.label : 'لا تلمسها'}</b><i></i></button>`; }).join('') + p.care.jobs.map((j, i) => `<button data-s="${i}"><span>${j.s.name}${j.s.id === 'dye' ? ' ' + DYES[w.dye][0] : ''}</span><b>خدمة</b><i></i></button>`).join('');
+  $('rows').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.s) { sound.click(); return pickService(+b.dataset.s); } const r = +b.dataset.r, t = w.style.t[r], h = p.hair; sound.click(); if (t) selectTool(t.tool, t.n); section(r); h.flash = r; h.redraw(); clearTimeout(game.flash); game.flash = setTimeout(() => { h.flash = 0; h.redraw(); }, 800); if (r >= BEARD) setView('front'); });
+  game.guide = false; $('guide').classList.remove('on'); const first = w.style.t[TOP] ? TOP : BEARD; section(first); const f = w.style.t[first]; $('dock').hidden = false; selectTool(f.tool, f.n); live(true); svcRows();
 }
 function section(r) { for (const b of $('rows').children) b.setAttribute('aria-pressed', +b.dataset.r === r); game.section = r; }
 function live(quiet) { // المطابقة الحية، وعلامة صح مع رنة لكل منطقة تنضبط
   const p = game.client; if (game.mode !== 'cut' || !p?.seated) return; const s = p.hair.score(); $('fin').querySelector('b').textContent = Math.round(s.value * 100) + '%';
-  for (const b of $('rows').children) { const r = s.regions[b.dataset.r]; if (!r) continue; const ok = r.v > 0.9; if (ok && !game.dings[b.dataset.r]) { game.dings[b.dataset.r] = 1; if (!quiet) { sound.tone(1175, 0.18, 0.12, 'triangle'); sound.tone(1760, 0.3, 0.1, 'triangle', 0.09); } } else if (!ok && r.v < 0.85) game.dings[b.dataset.r] = 0; const i = b.querySelector('i'); if (ok) { if (!b.classList.contains('done')) i.innerHTML = CHECK; } else i.textContent = Math.round(r.v * 100) + '%'; b.className = ok ? 'done' : r.v < 0.6 && r.e < -1 ? 'bad' : ''; }
+  for (const b of $('rows').children) { const r = b.dataset.r && s.regions[b.dataset.r]; if (!r) continue; const ok = r.v > 0.9; if (ok && !game.dings[b.dataset.r]) { game.dings[b.dataset.r] = 1; if (!quiet) { sound.tone(1175, 0.18, 0.12, 'triangle'); sound.tone(1760, 0.3, 0.1, 'triangle', 0.09); } } else if (!ok && r.v < 0.85) game.dings[b.dataset.r] = 0; const i = b.querySelector('i'); if (ok) { if (!b.classList.contains('done')) i.innerHTML = CHECK; } else i.textContent = Math.round(r.v * 100) + '%'; b.className = ok ? 'done' : r.v < 0.6 && r.e < -1 ? 'bad' : ''; }
 }
 function hud() { $('money').querySelector('b').textContent = game.money; $('rep').querySelector('b').textContent = rating() ? rating().toFixed(1) : '-'; const l = levelOf(), a = LEVELS[l - 1], b = LEVELS[l]; $('rank').querySelector('span').textContent = a.name; $('rank').querySelector('u').style.width = (b ? (game.xp - a.at) / (b.at - a.at) * 100 : 100) + '%'; const o = $('state'); o.textContent = game.open ? 'مفتوح' : 'مغلق'; o.classList.toggle('on', game.open); }
 function ui() { const cutting = game.mode === 'cut', walking = game.mode === 'walk'; for (const id of ['order', 'side', 'dock', 'fin', 'back']) $(id).hidden = !cutting; $('dot').hidden = !walking; $('stick').hidden = !(walking && PHONE); if (!walking) $('use').hidden = true; }
@@ -1381,7 +1566,7 @@ function frame(now) {
   requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (window.salon.paused) return; advance(Math.min(0.05, raw || 0.016), now / 1000);
   if (raw < 0.25) { fps += ((1 / Math.max(raw, 0.001)) - fps) * 0.05; if (game.mode !== 'menu' && gfx.level === 'auto') { if (fps < 47) slow++; else slow = Math.max(0, slow - 1); if (slow > 70 && gfx.now > 0) { slow = 0; setGfx(gfx.now - 1); } } } // جهاز بطيء: ننزل الجودة درجة
 }
-function advance(dt, now) { if (++game.tick % (game.mode === 'cut' ? 30 : game.every || 3) === 0) shop.sun.shadow.needsUpdate = true; step(dt); if (game.mode === 'walk') walk(dt); stepTool(dt); clippings.step(dt); mist.step(dt); placeCamera(dt, now); camera.updateMatrixWorld(); findThing(); stepGuides(); if ((tick += dt) > 0.15) { tick = 0; live(); } game.client?.hair.flush(); renderer.render(scene, camera); }
+function advance(dt, now) { if (++game.tick % (game.mode === 'cut' ? 30 : game.every || 3) === 0) shop.sun.shadow.needsUpdate = true; step(dt); if (game.mode === 'walk') walk(dt); stepTool(dt); clippings.step(dt); mist.step(dt); placeCamera(dt, now); camera.updateMatrixWorld(); findThing(); stepGuides(); if ((tick += dt) > 0.15) { tick = 0; live(); } stepService(dt); game.client?.hair.flush(); renderer.render(scene, camera); }
 async function boot(state) {
   const say = t => { const l = $('load'); if (l) l.textContent = t; }; let s = state?.v === 2 ? state : null; if (!s) try { s = JSON.parse(localStorage.getItem('salon-maqas-2')); } catch { } if (s?.v === 2) { Object.assign(game, { money: +s.money || 0, xp: +s.xp || 0, served: +s.served || 0, stars: (s.stars || []).map(Number), up: { ...game.up, ...s.up } }); }
   PEOPLE = JSON.parse(window.SALON_MEN); window.SALON_MEN = null;
@@ -1397,7 +1582,7 @@ async function boot(state) {
   }
   applyUpgrades(); game.level = levelOf(); hud(); ui(); welcome(); window.desktop?.ready();  window.claude?.hot?.snapshot?.(pack); requestAnimationFrame(frame);
 }
-window.salon = { UPS: UPGRADES, net, hostRoom, joinRoom, openNet, leaveNet, buy, makeCustomer, Person, headRadius, regionAt, get studioScene() { return photoScene; }, backstage, prepare, gfx, setGfx, fps: () => fps, game, me, orbit, pen, keys, advance, aim, scene, renderer, camera, finish, selectTool, setView, spawn, setOpen, startCut, stopCut, use, STYLES, THINGS, applyUpgrades, photograph, walk, get shop() { return shop; }, get people() { return PEOPLE; } };
+window.salon = { pickService, job, stepOf, SERVICES, toolModels, UPS: UPGRADES, net, hostRoom, joinRoom, openNet, leaveNet, buy, makeCustomer, Person, headRadius, regionAt, get studioScene() { return photoScene; }, backstage, prepare, gfx, setGfx, fps: () => fps, game, me, orbit, pen, keys, advance, aim, scene, renderer, camera, finish, selectTool, setView, spawn, setOpen, startCut, stopCut, use, STYLES, THINGS, applyUpgrades, photograph, walk, get shop() { return shop; }, get people() { return PEOPLE; } };
 const begin = d => (document.fonts?.load ? Promise.race([Promise.all([document.fonts.load('700 40px Alexandria', 'مقص'), document.fonts.load('500 40px Alexandria', 'BARBER')]), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).catch(() => { }).then(() => boot(d));
 const hot = window.claude?.hot; hot?.ready ? hot.ready(begin) : begin(hot?.data);
 </script>
