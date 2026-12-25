@@ -185,7 +185,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const DESKTOP = /Electron/.test(navigator.userAgent);
-const GAME_VERSION = '2.0.0';
+const GAME_VERSION = '2.0.1';
 const TOP = 1, HIGH = 2, MID = 3, LOW = 4, BEARD = 5, EDGE = 6;
 const REGION_NAMES = { [TOP]: 'فوق', [HIGH]: 'الجوانب فوق', [MID]: 'الجوانب وسط', [LOW]: 'الجوانب تحت', [BEARD]: 'اللحية', [EDGE]: 'خط اللحية' };
 const GUARD_MM = { 0: 0.8, 0.5: 1.5, 1: 3, 1.5: 4.5, 2: 6, 2.5: 8, 3: 10, 3.5: 11.5, 4: 13, 5: 16, 6: 19, 7: 22, 8: 25 }, GUARDS = Object.keys(GUARD_MM).map(Number).sort((a, b) => a - b); // رقم المشط وطوله بالملي
@@ -1347,7 +1347,7 @@ function readWho(d) {
 const AT = ['', 'wash', 'spa', 'care', 'vip'];
 const row = p => { const r = p.root; return [p.id, Math.round(r.position.x * 100), Math.round(r.position.z * 100), Math.round(r.rotation.y * 100), Math.round(p.sit * 100), (p.path.length ? 1 : 0) | (p.lap ? 2 : 0) | (p.seated ? 4 : 0) | (p.ready ? 8 : 0) | (p.done ? 16 : 0) | (p.inside ? 32 : 0) | (p.leanTo ? 64 : 0), Math.round((p.seatY || 0.62) * 1000), (p.chair ?? -1) + 1, Math.round((p.bill || 0) * 20), AT.indexOf(p.at || '')]; };
 function readRow(p, a) {
-  const f = a[5] | 0; p.net = { x: num(a[1], -3000, 3000) / 100, z: num(a[2], -500, 2000) / 100, r: num(a[3], -1e5, 1e5) / 100, sit: num(a[4], 0, 100) / 100, seatY: num(a[6], 0, 2000) / 1000, walk: f & 1, lap: !!(f & 2) }; p.ready = !!(f & 8); p.inside = !!(f & 32); if (p !== game.client) p.leanTo = f & 64 ? 1 : 0; p.done = p.done || !!(f & 16); p.bill = num(a[8], 0, 4000) / 20; p.at = AT[num(a[9], 0, 4) | 0] || null; p.chair = (a[7] | 0) - 1;
+  const f = a[5] | 0; p.net = { x: num(a[1], -3000, 3000) / 100, z: num(a[2], -1000, 2000) / 100, r: num(a[3], -1e5, 1e5) / 100, sit: num(a[4], 0, 100) / 100, seatY: num(a[6], 0, 2000) / 1000, walk: f & 1, lap: !!(f & 2) }; p.ready = !!(f & 8); p.inside = !!(f & 32); if (p !== game.client) p.leanTo = f & 64 ? 1 : 0; p.done = p.done || !!(f & 16); p.bill = num(a[8], 0, 4000) / 20; p.at = AT[num(a[9], 0, 4) | 0] || null; p.chair = (a[7] | 0) - 1;
   const seated = !!(f & 4); if (seated !== !!p.seated && !(seated && p.hair.job)) { p.seated = seated; p.setCape(seated); if (seated && p.chair === NET_SEAT && !p.done) { game.client = p; openStudio(p); sound.hiss(0.25, 0.12, 900); toast(p.at ? `${p.who.name} جاهز في ${ROOMS.find(r => r.id === p.at).name}` : `${p.who.name} على كرسيك`); p.leanTo = p.at ? 1 : 0; } if (!seated && game.client === p) { if (game.mode === 'cut') stopCut(); game.client = null; closeStudio(); } }
 }
 
@@ -1357,7 +1357,7 @@ function sendHair(p) {
 }
 function readHair(p, d) {
   const h = p.hair; if (h.job) { (p.later ??= []).push(() => readHair(p, d)); return; } p.sent ??= h.start.slice(); let fall = 0; for (let k = 0; k + 1 < d.length; k += 2) { const i = d[k] | 0; if (i < 0 || i >= h.count) continue; const was = h.len[i]; h.len[i] = p.sent[i] = num(d[k + 1], 0, 1200) / 10; h.draw(i);
-    if (p.seated && was - h.len[i] > 4 && fall++ < 3) { h.at(i, h.len[i], A); p.head.localToWorld(A); clippings.add(A, V(rand(-0.3, 0.3), rand(0, 0.3), rand(-0.3, 0.3)), V(0.28, clamp((was - h.len[i]) / 1000, 0.005, 0.026), 0.28), 4, h.base); } if (p.seated && was > h.len[i]) shed(p, was - h.len[i]); }
+    if (p.seated && was - h.len[i] > 4 && fall++ < 3) { h.at(i, h.len[i], A); p.head.localToWorld(A); clippings.add(A, V(rand(-0.3, 0.3), rand(0, 0.3), rand(-0.3, 0.3)), V(0.28, clamp((was - h.len[i]) / 1000, 0.005, 0.026), 0.28), 4, h.base); } if (p.seated && was > h.len[i]) shed(p, (was - h.len[i]) * (p.chair > 0 && p.chair !== NET_SEAT ? 0.2 : 1)); }
 }
 // العناية (رغوة، ماسك، صبغة، لصقة) بنفس الطريقة
 function sendCare(p) { const c = p.care; if (!c.on || p.hair.job) return; const now = c.flat(), old = p.sentCare?.length === now.length ? p.sentCare : new Uint8Array(now.length); let d = []; for (let i = 0; i < now.length; i++) if (now[i] !== old[i]) { d.push(i, now[i]); if (d.length >= 2400) { tell({ t: 'care', id: p.id, d }); d = []; } } if (d.length) tell({ t: 'care', id: p.id, d }); p.sentCare = now; }
@@ -1376,7 +1376,7 @@ function myRow() { // وأنا أحلق: مكاني حوالين الكرسي، 
   }
   return [Math.round(me.x * 100), Math.round(me.z * 100), Math.round((me.yaw + Math.PI) * 100), Math.round(me.y * 100), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, carried() ? 1 : 0]; }
 function readMe(a) { const n = net.av?.net; if (!n) return; readRowOf(n, a); if (!isGuest() && net.client) net.client.leanTo = n.work ? n.rest : 0; }
-function readRowOf(n, a) { const x = num(a[0], -3000, 3000) / 100, z = num(a[1], -500, 2000) / 100; n.walk = Math.hypot(x - n.x, z - n.z) > 0.025 ? 1 : 0; n.x = x; n.z = z; n.r = num(a[2], -1e6, 1e6) / 100; n.y = num(a[3], -50, 50) / 100; n.work = a[4] ? 1 : 0; n.rest = a[13] ? 1 : 0; n.box = a[14] ? 1 : 0; n.tool = Object.keys(toolModels.all)[(a[5] | 0) - 1] || null;
+function readRowOf(n, a) { const x = num(a[0], -3000, 3000) / 100, z = num(a[1], -1000, 2000) / 100; n.walk = Math.hypot(x - n.x, z - n.z) > 0.025 ? 1 : 0; n.x = x; n.z = z; n.r = num(a[2], -1e6, 1e6) / 100; n.y = num(a[3], -50, 50) / 100; n.work = a[4] ? 1 : 0; n.rest = a[13] ? 1 : 0; n.box = a[14] ? 1 : 0; n.tool = Object.keys(toolModels.all)[(a[5] | 0) - 1] || null;
   if (n.tool) { (n.tp ??= V()).set(num(a[6], -9000, 9000), num(a[7], 0, 3000), num(a[8], -9000, 9000)).divideScalar(1000); (n.tq ??= new THREE.Quaternion()).set(num(a[9], -1000, 1000), num(a[10], -1000, 1000), num(a[11], -1000, 1000), num(a[12], -1000, 1000)); n.tq.lengthSq() > 1 ? n.tq.normalize() : n.tq.identity(); } }
 const ecoNow = () => ({ t: 'eco', money: game.money, xp: game.xp, served: game.served, stars: game.stars.slice(-20), up: game.up, open: game.open ? 1 : 0, own: game.own, rooms: game.rooms, kits: game.kits, name: game.name, stock: game.stock, buffs: game.buffs, tasks: game.tasks, got: game.got, stat: game.stat, deals: game.deals, skill: game.skill, hour: Math.round(town.hour * 4) / 4, day: town.day, dirt: game.dirt, orders: game.orders.map(o => [o.id, o.t > 0 ? 1 : 0, o.by, o.k || 0]), staff: game.staff.map(s => s.client?.seated ? 1 : 0) });
 function readEco(m) {
