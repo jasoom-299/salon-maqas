@@ -38,7 +38,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
  <div class="gap"></div>
  <button class="p chip" id="newver" hidden style="background:var(--gold);color:#1c1512;font-weight:700">تحديث جديد</button>
  <button class="p chip ic" id="net" hidden aria-label="العب مع رفيجك"><svg viewBox="0 0 24 24"><circle cx="8.500" cy="8" r="3.500"/><path d="M2 20c0-4 3-6.500 6.500-6.500S15 16 15 20"/><circle cx="17" cy="9" r="2.700"/><path d="M17.500 14c2.600.2 4.500 2.200 4.500 5"/></svg><span></span></button>
- <button class="p chip ic" id="gfx" aria-label="جودة الرسم"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+ <button class="p chip ic" id="gfx" aria-label="القائمة"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
  <button class="p chip ic" id="mute" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></svg></button>
 </div>
 
@@ -95,11 +95,18 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 .cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-bottom:4px}.cats button{position:relative;flex:none;height:44px;padding:0 14px;border-radius:99px;background:rgba(246,238,226,.07);font-size:15px;white-space:nowrap}.cats .on{background:var(--ink);color:#1c1512;font-weight:700}.cats u{display:inline-block;width:8px;height:8px;margin-inline-start:6px;border-radius:9px;background:var(--bad)}
 .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.looks.big{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.looks button{display:grid;align-content:start;gap:4px;padding:0 0 12px;border-radius:14px;overflow:hidden;background:rgba(246,238,226,.07);text-align:center}.looks img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#cfc6b8;display:block}.looks span{font-weight:700;padding:6px 8px 0}.looks small{color:var(--dim);font-size:13px;line-height:1.6;padding:0 10px}.looks em{font-style:normal;font-weight:700;color:#7fd483}#card .looks button:disabled{opacity:1}#card .looks button:disabled:not(.mine) img{filter:saturate(.4) brightness(.75)}#card .looks button:disabled:not(.mine) em{color:var(--dim)}.looks .mine{box-shadow:inset 0 0 0 2px var(--gold)}.looks .mine em{color:var(--gold)}
 .up span svg{display:inline-block;width:22px;height:22px;vertical-align:-5px;margin-inline-end:8px;color:var(--gold)}#card .up .mine:disabled{opacity:1}.up .mine em{color:var(--gold)}
-#card:has(.tabs){width:min(760px,100%)}
+#card:has(.tabs){width:min(760px,100%)}#card:has(.menu){width:min(430px,100%);background:rgba(36,27,22,.94)}#card:has(.opts){width:min(620px,100%)}
+#veil.clear{background:rgba(28,21,18,.12)}#veil.clear #card{background:rgba(36,27,22,.93)}
+.menu{display:grid;gap:10px}.menu h2{text-align:center;padding-bottom:6px}.menu .go{display:grid;place-content:center;line-height:1.35;min-height:58px;height:auto}.menu .go small{font-size:13px;font-weight:400;color:var(--dim)}.menu .go.alt:hover{background:rgba(246,238,226,.18)}.menu p{text-align:center}.menu p:empty{display:none}
+.tabs.three3{grid-template-columns:repeat(3,1fr)!important}.opts{display:grid;gap:4px}.opt{display:grid;grid-template-columns:150px 1fr 62px;gap:4px 12px;align-items:center;min-height:50px;padding:4px 0;border-bottom:1px solid rgba(246,238,226,.08)}.opt>b{grid-column:3;grid-row:1;text-align:end;font-size:15px;color:var(--gold);direction:ltr}.opt>b[dir=rtl]{direction:rtl}.opt .sl{grid-column:2;grid-row:1;display:flex;gap:8px;align-items:center}.opt .seg{grid-column:2/4;display:flex;gap:4px}.opt .seg button{flex:1;height:42px;border-radius:10px;background:rgba(246,238,226,.08);font-size:14px;white-space:nowrap;padding:0 4px}.opt .seg [aria-pressed=true]{background:var(--gold);color:#1c1512;font-weight:700}
+.sl button{flex:none;width:42px;height:42px;border-radius:10px;background:rgba(246,238,226,.1);font-size:22px;font-weight:700;line-height:1}#card .sl input{flex:1;min-width:0;width:0;height:42px;padding:0;border:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}.sl input::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:linear-gradient(to left,var(--gold) var(--p),rgba(246,238,226,.18) var(--p))}.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:99px;background:var(--ink);border:0}.sl input::-moz-range-track{height:8px;border-radius:9px;background:rgba(246,238,226,.18)}.sl input::-moz-range-progress{height:8px;border-radius:9px;background:var(--gold)}.sl input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:99px;background:var(--ink)}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:8px;position:sticky;bottom:-16px;margin:0 -26px -26px;padding:12px 26px 26px;background:#241b16;border-radius:0 0 18px 18px}.two .go{white-space:nowrap;padding:0 10px}.keys{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;font-size:14px}.keys div{display:flex;justify-content:space-between;gap:10px}.keys dt{direction:ltr;font-weight:700;color:var(--gold)}.keys dd{margin:0;color:var(--dim)}
+#fps{position:fixed;left:50%;top:calc(12px + var(--t));transform:translateX(-50%);padding:4px 12px;border-radius:9px;background:rgba(28,21,18,.75);color:#7fd483;font-weight:700;font-size:14px;pointer-events:none}
 #rows i svg{width:20px;height:20px;margin-inline-start:auto;stroke-width:3}
 </style>
 <div id="todo" class="p" hidden></div>
 <div id="dot" hidden></div>
+<div id="fps" dir="ltr" hidden></div>
 <button id="use" class="p" hidden><kbd>E</kbd><span></span></button>
 <div id="stick" hidden><i></i></div>
 <div id="side" hidden>
@@ -138,7 +145,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
  #side{left:10px;gap:6px}#side button{height:44px}
  .chip{padding:0 10px;height:40px}.ic{padding:0}#top{gap:5px;inset-inline:10px}
  #bar{gap:0;padding:4px;max-width:100%;overflow-x:auto;scrollbar-width:none}#bar button{width:45px;height:58px;flex:none;font-size:12.5px}#bar hr{margin:6px 1px}#bar svg{width:23px;height:23px}
- #bar [data-o]{width:66px;font-size:11.5px}#bar .svc{width:64px}#order{max-height:44dvh}.tabs{grid-template-columns:1fr 1fr}.looks{grid-template-columns:1fr 1fr}.looks.big{grid-template-columns:1fr}
+ #bar [data-o]{width:66px;font-size:11.5px}#bar .svc{width:64px}.opt{grid-template-columns:1fr auto;padding:8px 0}.opt>b{grid-column:2}.opt .sl,.opt .seg{grid-column:1/3;grid-row:2}.keys{grid-template-columns:1fr}.two{margin:0 -18px -18px;padding:12px 18px 18px}#order{max-height:44dvh}.tabs{grid-template-columns:1fr 1fr}.looks{grid-template-columns:1fr 1fr}.looks.big{grid-template-columns:1fr}
  #dock{bottom:calc(72px + var(--b));max-width:calc(100vw - 12px)}
  #back{left:10px;top:calc(12px + var(--t));bottom:auto;height:40px;z-index:2}#rank .bar{display:none}#use{top:auto;bottom:calc(170px + var(--b));left:auto;right:16px;transform:none;max-width:calc(100vw - 32px);white-space:normal}#use kbd{display:none}#use{padding:0 18px}
  #fin{left:10px;right:10px;bottom:calc(8px + var(--b));height:56px;display:flex;justify-content:center;align-items:center;gap:12px}
@@ -172,7 +179,8 @@ const pick = (list, r = Math.random) => list[Math.floor(r() * list.length)];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const GAME_VERSION = '1.6.0';
+const DESKTOP = /Electron/.test(navigator.userAgent);
+const GAME_VERSION = '1.7.0';
 const TOP = 1, HIGH = 2, MID = 3, LOW = 4, BEARD = 5, EDGE = 6;
 const REGION_NAMES = { [TOP]: 'فوق', [HIGH]: 'الجوانب فوق', [MID]: 'الجوانب وسط', [LOW]: 'الجوانب تحت', [BEARD]: 'اللحية', [EDGE]: 'خط اللحية' };
 const GUARD_MM = { 0: 0.8, 0.5: 1.5, 1: 3, 1.5: 4.5, 2: 6, 2.5: 8, 3: 10, 3.5: 11.5, 4: 13, 5: 16, 6: 19, 7: 22, 8: 25 }, GUARDS = Object.keys(GUARD_MM).map(Number).sort((a, b) => a - b); // رقم المشط وطوله بالملي
@@ -1493,23 +1501,85 @@ const KITS = SERVICES.filter(s => s.kit).map(s => s.id), allKits = () => Object.
 function freshShop() { Object.assign(game, { money: START_MONEY, xp: 0, served: 0, stars: [], own: { ...BASE }, dirt: DIRT.map(d => d.n), orders: [], rooms: {}, kits: {}, name: '', open: false }); for (const u of UPGRADES) game.up[u.id] = 0; }
 /** المحل القديم كامل: كل شي بالشكل الأول، والخدمات اللي كانت عنده. */
 function fullShop() { game.own = { ...BASE }; for (const s of SLOTS) if (!s.room) game.own[s.id] = 1; game.dirt = DIRT.map(() => 0); game.orders = []; game.rooms = {}; game.kits = allKits(); }
+// ============================================================
+// قائمة Esc والإعدادات: كل شي يتغير قدامك على طول، وينحفظ على الجهاز
+// ============================================================
+const SET0 = { bright: 100, gamma: 100, contrast: 100, sat: 100, fov: 64, scale: 100, shadow: 'auto', cap: 0, showFps: 0, lines: 1, bob: 1, master: 100, tools: 100, fx: 100, sens: 100, spin: 100, invert: 0, tall: 166 };
+const SET = { ...SET0 }; try { const s = JSON.parse(localStorage.getItem('salon-set') || '{}'); for (const k in SET0) if (typeof s[k] === typeof SET0[k]) SET[k] = s[k]; } catch { }
+// القاما: نفتح الأماكن الغامقة بدون ما نحرق الفاتحة. نرسلها مع الإضاءة في رقم واحد لكرت الشاشة
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', 'vec3 CustomToneMapping( vec3 color ) { float e = floor( toneMappingExposure ) / 1000., g = fract( toneMappingExposure ) * 10.; return pow( ACESFilmicToneMapping( color * e / toneMappingExposure ), vec3( 1. / g ) ); }');
+const SLIDERS = {
+  bright: ['الإضاءة', 50, 160, 5, '%'], gamma: ['القاما', 60, 180, 5, '%'], contrast: ['التباين', 70, 140, 5, '%'], sat: ['قوة الألوان', 0, 160, 10, '%'], fov: ['زاوية النظر', 50, 90, 2, '°'], scale: ['دقة الصورة', 50, 100, 5, '%'],
+  master: ['الصوت كله', 0, 100, 5, '%'], tools: ['صوت الماكينة والأدوات', 0, 150, 5, '%'], fx: ['باقي الأصوات', 0, 150, 5, '%'], sens: [PHONE ? 'سرعة اللف بالنظر' : 'سرعة الماوس', 20, 300, 10, '%'], spin: ['سرعة اللف حول الزبون', 30, 250, 10, '%'], tall: ['طولك في اللعبة', 145, 195, 1, ' سم']
+};
+const CHOICES = {
+  quality: ['جودة الرسم', [['auto', 'تلقائي'], ['0', 'خفيفة'], ['1', 'متوسطة'], ['2', 'عالية']]], shadow: ['الظلال', [['auto', 'تلقائي'], ['off', 'بدون'], ['mid', 'عادية'], ['high', 'قوية']]],
+  cap: ['أعلى سرعة (إطار)', [[0, 'مفتوح'], [30, '30'], [60, '60'], [120, '120'], [144, '144']]], showFps: ['عداد السرعة', [[0, 'مخفي'], [1, 'ظاهر']]], lines: ['خطوط الدليل الصفرا', [[1, 'ظاهرة'], [0, 'مخفية']]], bob: ['هزة المشي', [[1, 'شغالة'], [0, 'بدون']]], invert: [PHONE ? 'النظر فوق وتحت' : 'الماوس فوق وتحت', [[0, 'عادي'], [1, 'معكوس']]]
+};
+const PAGES = { gfx: ['الرسم', ['quality', 'bright', 'gamma', 'contrast', 'sat', 'fov', 'scale', 'shadow', 'cap', 'showFps', 'lines']], snd: ['الصوت', ['master', 'tools', 'fx']], ctl: ['التحكم', ['sens', 'spin', 'invert', 'tall', 'bob']] };
+const value = k => k === 'quality' ? gfx.level : SET[k];
+function applySet(k) {
+  const all = !k, is = (...n) => all || n.includes(k); if (is('bright', 'gamma')) renderer.toneMappingExposure = Math.round(920 * SET.bright / 100) + SET.gamma / 1000; if (is('contrast', 'sat')) cv.style.filter = SET.contrast === 100 && SET.sat === 100 ? '' : `contrast(${SET.contrast}%) saturate(${SET.sat}%)`;
+  if (is('scale', 'shadow') && shop) setGfx(gfx.now); if (is('lines')) game.lines = !!SET.lines; if (is('showFps')) $('fps').hidden = !SET.showFps; if (is('master', 'tools', 'fx')) sound.levels();
+}
+let menuTimer; function change(k, v) { if (k === 'quality') pickGfx(String(v)); else { SET[k] = v; applySet(k); } clearTimeout(menuTimer); menuTimer = setTimeout(() => { try { localStorage.setItem('salon-set', JSON.stringify(SET)); } catch { } }, 150); }
+
+let menuBack = null, menuPage = null, menuAt = 0;
+const menuOpen = () => menuBack !== null;
+function openMenu(page = null) {
+  if (!menuOpen()) { if (game.mode !== 'walk' && game.mode !== 'cut') return; menuBack = game.mode; pen.down = false; for (const k in keys) keys[k] = false; game.mode = 'shop'; ui(); menuAt = performance.now(); } menuPage = page; page ? drawSettings() : drawMenu(); $('veil').classList.toggle('clear', page === 'gfx');
+}
+function leaveMenu() { const m = menuBack === 'cut' && !game.client?.seated ? 'walk' : menuBack; menuBack = null; $('veil').classList.remove('clear'); hide(); $('card').innerHTML = ''; game.mode = m; ui(); return m; }
+const holdMouse = () => { if (PHONE || locked() || game.mode !== 'walk' || !$('veil').hidden) return; const no = () => { if (game.mode === 'walk' && !locked()) toast('اضغط بالماوس عشان تكمّل'); }; try { cv.requestPointerLock()?.catch?.(no); } catch { no(); } };
+function closeMenu(byKey) { if (!menuOpen()) return; sound.click(); if (leaveMenu() !== 'walk') return; if (byKey === true) addEventListener('keyup', e => { if (e.code === 'Escape') setTimeout(holdMouse, 60); }, { once: true }); else holdMouse(); } // نمسك الماوس بعد ما تشيل إيدك عن Esc، وإلا المتصفح يفكه مرة ثانية
+/** زر Esc: يفتح القائمة، أو يرجع خطوة. */
+function escape() {
+  if (net.over) return;
+  if (menuOpen()) { if (performance.now() - menuAt < 250) return; return menuPage ? (sound.click(), openMenu()) : closeMenu(true); }
+  if (!$('veil').hidden) { if (shopOpenCard()) $('card').querySelector('.go').click(); else if ($('netx')) $('netx').click(); return; } openMenu();
+}
+// والماوس محبوس داخل اللعبة، المتصفح ياخذ Esc لنفسه ويفك الماوس، فنعرفها من هني
+let freed = false; const freeMouse = () => { if (locked()) { freed = true; document.exitPointerLock(); } };
+document.addEventListener('pointerlockchange', () => { if (locked()) { if (game.mode !== 'walk') freeMouse(); return; } if (freed) { freed = false; return; } if (game.mode === 'walk' && $('veil').hidden) openMenu(); });
+
+function drawMenu() {
+  const solo = !isGuest() && !net.live, b = (id, t, s = '', cls = 'alt') => `<button class="go ${cls}" id="m-${id}">${t}${s ? `<small>${s}</small>` : ''}</button>`;
+  card(`<div class="menu"><h2>${plain(game.name || 'صالون مقص')}</h2>${b('go', 'كمّل اللعب', '', '')}${menuBack === 'cut' ? b('stand', 'اترك الكرسي') : ''}${b('set', 'الإعدادات', 'الرسم، الصوت، التحكم')}${window.Peer ? b('net', net.ok ? `تلعب مع ${plain(net.friend)}` : 'العب مع رفيجك') : ''}${window.desktop ? b('upd', 'شيّك على التحديثات', `النسخة ${GAME_VERSION}`) : ''}${solo ? b('new', 'ابدأ محل جديد من الصفر') : ''}${DESKTOP ? b('quit', 'اطلع من اللعبة') : ''}<p id="ver" role="status"></p></div>`, () => { });
+  const on = (id, f) => { const e = $('m-' + id); if (e) e.onclick = () => { sound.wake(); f(e); }; }, snd = f => () => { sound.click(); f(); };
+  on('go', () => closeMenu()); on('stand', snd(() => { leaveMenu(); stopCut(); })); on('set', snd(() => openMenu('gfx'))); on('net', snd(() => { leaveMenu(); openNet(); })); on('new', () => askFresh(() => { menuAt = 0; openMenu(); }));
+  on('upd', async () => { sound.click(); $('ver').textContent = 'نشيّك…'; const u = await desktop.check(); if (!menuOpen() || !$('ver')) return; if (u.state === 'new') { leaveMenu(); return offerUpdate(u); } $('ver').textContent = u.state === 'same' ? `عندك آخر نسخة (${GAME_VERSION})` : u.state === 'off' ? 'التحديثات ما انربطت للحين' : 'ما قدرنا نوصل للتحديثات. شيّك على النت وجرب مرة ثانية.'; });
+  on('quit', e => { save(); e.disabled = true; setTimeout(() => window.close(), 150); });
+}
+function drawSettings() {
+  const [, list] = PAGES[menuPage], ext = renderer.getContext().getExtension('WEBGL_debug_renderer_info'), name = ext ? String(renderer.getContext().getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '', soft = /swiftshader|basic render|llvmpipe|software/i.test(name);
+  const line = k => SLIDERS[k] ? (([t, a, b, s, u]) => `<div class="opt"><span>${t}</span><b data-v="${k}"${k === 'tall' ? ' dir="rtl"' : ''}>${SET[k]}${u}</b><div class="sl"><button data-d="${k}" data-by="${-s}" aria-label="أقل: ${t}">−</button><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${SET[k]}" aria-label="${t}"><button data-d="${k}" data-by="${s}" aria-label="أكثر: ${t}">+</button></div></div>`)(SLIDERS[k]) : (([t, o]) => `<div class="opt"><span>${t}</span><div class="seg">${o.map(([v, n]) => `<button data-c="${k}" data-to="${v}" aria-pressed="${String(value(k)) === String(v)}">${n}</button>`).join('')}</div></div>`)(CHOICES[k]);
+  const keysHelp = PHONE ? '' : `<dl class="keys">${[['W A S D', 'المشي'], ['Shift', 'تركض'], ['E', 'تستخدم اللي قدامك'], ['Q', 'تترك الكرسي'], ['1 2 3 4', 'الأدوات'], ['Z', 'تراجع'], ['G', 'الدليل'], ['Esc', 'القائمة'], ...(DESKTOP ? [['F11', 'ملء الشاشة']] : [])].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+  card(`<h2>الإعدادات</h2><div class="tabs three3">${Object.entries(PAGES).map(([k, [n]]) => `<button data-p="${k}" class="${k === menuPage ? 'on' : ''}">${n}</button>`).join('')}</div><div class="opts">${list.map(line).join('')}</div>${menuPage === 'ctl' ? keysHelp : ''}${menuPage === 'gfx' ? `<p>السرعة الحين: <b id="now-fps">${Math.round(fps)}</b> إطار في الثانية</p>${soft ? '<p style="color:#ff8a80">كرت الشاشة مو مستخدم في هالمتصفح. فعّل تسريع الأجهزة (hardware acceleration) من إعدادات المتصفح.</p>' : ''}<p id="gpu" dir="ltr" style="font-size:12.5px;text-align:start"></p>` : ''}<div class="two"><button class="go">تمام</button><button class="go alt" id="m-def">رجّع الأصلي</button></div>`, () => { $('veil').hidden = false; openMenu(); });
+  if ($('gpu')) $('gpu').textContent = name; const all = (q, f) => $('card').querySelectorAll(q).forEach(f), put = (k, v) => { const [, a, b, , u] = SLIDERS[k]; v = clamp(v, a, b); change(k, v); $('card').querySelector(`[data-v="${k}"]`).textContent = v + u; const r = $('card').querySelector(`[data-k="${k}"]`); r.value = v; r.style.setProperty('--p', (v - a) / (b - a) * 100 + '%'); };
+  all('[data-k]', r => { const [, a, b] = SLIDERS[r.dataset.k]; r.style.setProperty('--p', (r.value - a) / (b - a) * 100 + '%'); r.oninput = () => put(r.dataset.k, +r.value); r.onchange = () => { if (menuPage === 'snd') { sound.wake(); r.dataset.k === 'tools' ? sound.snip(3) : sound.cash(); } }; });
+  all('[data-d]', b => b.onclick = () => { sound.wake(); const k = b.dataset.d; put(k, SET[k] + +b.dataset.by); k === 'tools' ? sound.snip(3) : sound.click(); });
+  all('[data-c]', b => b.onclick = () => { sound.click(); const k = b.dataset.c, v = b.dataset.to; change(k, typeof SET0[k] === 'number' ? +v : v); all(`[data-c="${k}"]`, q => q.setAttribute('aria-pressed', q === b)); });
+  all('[data-p]', b => b.onclick = () => { sound.click(); openMenu(b.dataset.p); }); $('m-def').onclick = () => { sound.click(); for (const k of list) if (k === 'quality') pickGfx('auto'); else change(k, SET0[k]); drawSettings(); };
+}
+setInterval(() => { const s = Math.round(fps); if (SET.showFps) $('fps').textContent = s + ' FPS'; if ($('now-fps')) $('now-fps').textContent = s; }, 500);
 
 // ============================================================
 // 5) التشغيل: الرسم والأصوات
 // ============================================================
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.75 : 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
+renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.75 : 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 920.1;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(66, 1, 0.04, 90);
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 
 const sound = {
-  on: true, wake() { if (!this.ac) { try { const a = this.ac = new (window.AudioContext || webkitAudioContext)(); this.out = a.createGain(); this.out.gain.value = 0.5; this.out.connect(a.destination); const n = a.createBuffer(1, a.sampleRate, a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = n; this.buzz(); } catch { } } this.ac?.resume?.(); },
+  on: true, wake() { if (!this.ac) { try { const a = this.ac = new (window.AudioContext || webkitAudioContext)(); this.out = a.createGain(); this.out.gain.value = 0.5; this.out.connect(a.destination); this.fx = a.createGain(); this.fx.connect(this.out); const n = a.createBuffer(1, a.sampleRate, a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = n; this.buzz(); } catch { } } this.ac?.resume?.(); },
   buzz() { // نجهز أصوات الأدوات شوي شوي عشان ما توقف اللعبة
-    const a = this.ac, SR = a.sampleRate, buf = x => { const b = a.createBuffer(1, x.length, SR); b.copyToChannel(x, 0); return b; }; this.bus = a.createGain(); this.bus.connect(this.out); const rev = a.createConvolver(), wet = a.createGain(); rev.normalize = false; rev.buffer = buf(SFX.room(SR)); wet.gain.value = 0.5; this.bus.connect(rev).connect(wet).connect(this.out);
+    const a = this.ac, SR = a.sampleRate, buf = x => { const b = a.createBuffer(1, x.length, SR); b.copyToChannel(x, 0); return b; }; this.bus = a.createGain(); this.bus.connect(this.out); this.levels(); const rev = a.createConvolver(), wet = a.createGain(); rev.normalize = false; rev.buffer = buf(SFX.room(SR)); wet.gain.value = 0.5; this.bus.connect(rev).connect(wet).connect(this.out);
     this.loops = {}; this.snips = []; const loop = (k, b) => { const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 14000; g.gain.value = 0; s.connect(f).connect(g).connect(this.bus); s.start(); this.loops[k] = { s, f, g, on: false }; };
     const jobs = [...Object.keys(SFX.make).map(k => async () => { const file = SOUND_FILES[k]; loop(k, file ? await a.decodeAudioData(await (await fetch(file)).arrayBuffer()) : buf(SFX.make[k](SR))); }), ...Array.from({ length: SFX.SNIPS }, (_, k) => () => { this.snips.push(buf(SFX.snip(SR, k))); }), () => { this.openB = buf(SFX.open(SR)); this.clickB = buf(SFX.click(SR)); }]; const next = () => { const f = jobs.shift(); if (f) Promise.resolve(f()).catch(console.warn).then(() => setTimeout(next, 30)); }; next();
   },
+  levels() { if (this.ac) { this.out.gain.value = 0.5 * SET.master / 100; this.fx.gain.value = SET.fx / 100; if (this.bus) this.bus.gain.value = SET.tools / 100; } },
   play(b, v, rate = 1, t = 0) { if (!this.on || !b) return; const a = this.ac, s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g).connect(this.bus); s.start(a.currentTime + t); },
   /** الماكينة وماكينة التنعيم: load كم شعر تحتها (0 إلى 1)، الموتور يثقل والصوت ينكتم. */
   run(kind, load = 0) {
@@ -1518,8 +1588,8 @@ const sound = {
     const c = this.loops.crunch; if (c) { c.g.gain.setTargetAtTime(this.on && kind ? load * (kind === 'shaver' ? 0.28 : 0.6) : 0, now, 0.025); c.s.playbackRate.setTargetAtTime(kind === 'shaver' ? 1.35 : 1, now, 0.05); }
   },
   scrape(v) { const l = this.loops?.scrape; if (l) { l.g.gain.setTargetAtTime(this.on ? v : 0, this.ac.currentTime, 0.02); l.s.playbackRate.setTargetAtTime(0.8 + v * 0.5, this.ac.currentTime, 0.04); } },
-  tone(f, d = 0.15, v = 0.2, type = 'sine', t = 0, to = f) { if (!this.ac || !this.on) return; const a = this.ac, o = a.createOscillator(), g = a.createGain(), s = a.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + d); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, s + d); o.connect(g).connect(this.out); o.start(s); o.stop(s + d + 0.02); },
-  hiss(d = 0.1, v = 0.2, f = 3000, t = 0, q = 0.8) { if (!this.ac || !this.on) return; const a = this.ac, n = a.createBufferSource(), b = a.createBiquadFilter(), g = a.createGain(), s = a.currentTime + t; n.buffer = this.noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(0.0001, s + d); n.connect(b).connect(g).connect(this.out); n.start(s, Math.random() * 0.5, d + 0.02); },
+  tone(f, d = 0.15, v = 0.2, type = 'sine', t = 0, to = f) { if (!this.ac || !this.on) return; const a = this.ac, o = a.createOscillator(), g = a.createGain(), s = a.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + d); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, s + d); o.connect(g).connect(this.fx); o.start(s); o.stop(s + d + 0.02); },
+  hiss(d = 0.1, v = 0.2, f = 3000, t = 0, q = 0.8) { if (!this.ac || !this.on) return; const a = this.ac, n = a.createBufferSource(), b = a.createBiquadFilter(), g = a.createGain(), s = a.currentTime + t; n.buffer = this.noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(0.0001, s + d); n.connect(b).connect(g).connect(this.fx); n.start(s, Math.random() * 0.5, d + 0.02); },
   snip(hair) { if (!this.snips?.length) return; let k; do k = Math.floor(Math.random() * this.snips.length); while (k === this.lastSnip && this.snips.length > 1); this.lastSnip = k; this.play(this.snips[k], hair ? 0.75 : 0.5, rand(0.96, 1.05)); this.play(this.openB, 0.5, rand(0.9, 1.1), 0.12); }, bell() { this.tone(1320, 0.7, 0.12); this.tone(1760, 0.9, 0.1, 'sine', 0.12); }, cash() { [880, 1175, 1568].forEach((f, i) => this.tone(f, 0.22, 0.14, 'triangle', i * 0.07)); }, ouch() { this.tone(420, 0.25, 0.25, 'sawtooth', 0, 160); }, click() { this.tone(600, 0.05, 0.08, 'triangle'); }, sad() { this.tone(330, 0.3, 0.16, 'triangle'); this.tone(247, 0.5, 0.16, 'triangle', 0.22); }
 };
 
@@ -1707,14 +1777,14 @@ const eye = V(), look = V(), qA = new THREE.Quaternion(), qB = new THREE.Quatern
 function placeCamera(dt, now) {
   const portrait = camera.aspect < 0.85, k = 1 - Math.exp(-dt * 9), cutting = game.mode === 'cut' || (game.mode === 'result' && game.client);
   orbit.yaw += (orbit.toYaw - orbit.yaw) * k; orbit.pitch += (orbit.toPitch - orbit.pitch) * k; orbit.dist += (orbit.toDist - orbit.dist) * k; orbit.t = clamp(orbit.t + (cutting ? dt : -dt) * 1.7, 0, 1); const c = smooth(0, 1, orbit.t);
-  eye.set(me.x, me.y + 1.66 + Math.sin(me.bob * 2) * 0.014, me.z); qA.setFromEuler(new THREE.Euler(me.pitch, me.yaw, 0, 'YXZ'));
+  eye.set(me.x, me.y + SET.tall / 100 + Math.sin(me.bob * 2) * 0.014 * SET.bob, me.z); qA.setFromEuler(new THREE.Euler(me.pitch, me.yaw, 0, 'YXZ'));
   if (game.mode === 'menu') { const a = now * 0.05; eye.set(1.2 + Math.sin(a) * 1.6, 1.75, 9.2); look.set(0.2, 1.9, 3.6); qA.setFromRotationMatrix(mA.lookAt(eye, look, gUp)); }
   if (c > 0) {
     if (game.client?.seated) game.client.head.getWorldPosition(focus).add(A.set(0, portrait ? 0.045 : -0.008, 0)); const d = orbit.dist * (portrait ? 1.62 : 1), pit = clamp(orbit.pitch + 0.62 * (game.client?.lean || 0) * Math.cos(orbit.yaw), -0.5, 1.35);
     const ya = orbit.yaw + facing(); B.set(focus.x + Math.sin(ya) * Math.cos(pit) * d, focus.y + Math.sin(pit) * d, focus.z + Math.cos(ya) * Math.cos(pit) * d); qB.setFromRotationMatrix(mA.lookAt(B, focus, gUp)); eye.lerp(B, c); qA.slerp(qB, c);
   }
   if (game.shake > 0) { game.shake -= dt; eye.x += rand(-1, 1) * 0.004; eye.y += rand(-1, 1) * 0.004; }
-  const fov = mix(portrait ? 78 : 64, 38, c); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } camera.position.copy(eye); camera.quaternion.copy(qA);
+  const fov = mix(SET.fov + (portrait ? 14 : 0), 38, c); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } camera.position.copy(eye); camera.quaternion.copy(qA);
 }
 
 // الأشياء اللي تقدر تستخدمها: قرّب منها وناظرها
@@ -1737,7 +1807,7 @@ const use = () => { if (game.mode === 'walk' && aimed) { sound.click(); aimed.ac
 // الماوس واللمس
 const cv = $('view'), touches = new Map(); let pinch = 0, tapped = 0;
 const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-const turn = (dx, dy, k) => { me.yaw -= dx * k; me.pitch = clamp(me.pitch - dy * k, -1.25, 1.2); };
+const turn = (dx, dy, k) => { k *= SET.sens / 100; me.yaw -= dx * k; me.pitch = clamp(me.pitch - dy * k * (SET.invert ? -1 : 1), -1.25, 1.2); };
 const locked = () => document.pointerLockElement === cv;
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
@@ -1750,7 +1820,7 @@ addEventListener('mousemove', e => { if (locked() && game.mode === 'walk') turn(
 cv.addEventListener('pointermove', e => {
   const t = touches.get(e.pointerId), dx = t ? e.clientX - t.x : 0, dy = t ? e.clientY - t.y : 0; if (t) { t.x = e.clientX; t.y = e.clientY; tapped += Math.abs(dx) + Math.abs(dy); }
   if (game.mode === 'walk') { if (t && !locked()) turn(dx, dy, e.pointerType === 'mouse' ? 0.004 : 0.0055); return; }
-  if (pen.mode === 'orbit' && t) { const k = touches.size > 1 ? 0.5 : 1; orbit.toYaw -= dx * 0.008 * k; orbit.toPitch = clamp(orbit.toPitch + dy * 0.006 * k, -0.4, 1.15); if (touches.size === 2) { const s = spread(); orbit.toDist = clamp(orbit.toDist * pinch / s, 0.4, 1); pinch = s; } }
+  if (pen.mode === 'orbit' && t) { const k = (touches.size > 1 ? 0.5 : 1) * SET.spin / 100; orbit.toYaw -= dx * 0.008 * k; orbit.toPitch = clamp(orbit.toPitch + dy * 0.006 * k, -0.4, 1.15); if (touches.size === 2) { const s = spread(); orbit.toDist = clamp(orbit.toDist * pinch / s, 0.4, 1); pinch = s; } }
   if (touches.size < 2) { pen.x = e.clientX; pen.y = e.clientY; pen.over = e.pointerType === 'mouse' || !!t; }
 });
 const lift = e => { const had = touches.delete(e.pointerId); if (game.mode === 'walk' && had && tapped < 6 && e.type === 'pointerup' && e.pointerType !== 'mouse') use(); if (!touches.size) { if (pen.down && game.undo.length) { const s = game.undo[game.undo.length - 1], h = game.client?.hair; if (h && s.len.every((v, i) => v === h.len[i]) && s.foam.every((v, i) => v === h.foam[i])) game.undo.pop(); } pen.down = false; pen.mode = null; if (e.pointerType !== 'mouse') pen.over = false; } };
@@ -1758,8 +1828,8 @@ cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lif
 cv.addEventListener('wheel', e => { e.preventDefault(); if (game.mode === 'cut') orbit.toDist = clamp(orbit.toDist * (1 + Math.sign(e.deltaY) * 0.08), 0.4, 1); }, { passive: false });
 { const s = $('stick'), k = s.firstElementChild, move = e => { const r = s.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1, l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; k.style.transform = `translate(${stick.x * 34}px,${stick.y * 34}px)`; }; s.addEventListener('pointerdown', e => { sound.wake(); s.setPointerCapture(e.pointerId); stick.id = e.pointerId; move(e); }); s.addEventListener('pointermove', e => e.pointerId === stick.id && move(e)); for (const n of ['pointerup', 'pointercancel']) s.addEventListener(n, () => { stick.x = stick.y = 0; stick.id = null; k.style.transform = ''; }); }
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return; keys[e.code] = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); if (e.repeat) return; if (e.code === 'KeyE' || e.code === 'Enter' && game.mode === 'walk') use();
-  if (game.mode !== 'cut') return; if (e.code === 'Escape') stopCut(); if (e.code === 'KeyZ') undo(); if (e.code === 'KeyG') guide(); const i = '1234'.indexOf(e.key); if (i >= 0) selectTool(Object.keys(TOOLS)[i]);
+  if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) escape(); return; } if (e.target.tagName === 'INPUT') return; keys[e.code] = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); if (e.repeat) return; if (e.code === 'KeyE' || e.code === 'Enter' && game.mode === 'walk') use();
+  if (game.mode !== 'cut') return; if (e.code === 'KeyQ') stopCut(); if (e.code === 'KeyZ') undo(); if (e.code === 'KeyG') guide(); const i = '1234'.indexOf(e.key); if (i >= 0) selectTool(Object.keys(TOOLS)[i]);
   const o = TOOLS[game.tool], d = { ArrowRight: -1, ArrowLeft: 1 }[e.key]; if (d && o?.nums.length) selectTool(game.tool, o.nums[clamp(o.nums.indexOf(o.n) + d, 0, o.nums.length - 1)]);
 });
 addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -1812,7 +1882,7 @@ function goStation(p, at) {
 }
 function sit(p) { p.setCape(true); p.seated = true; if (p.chair === 0) openStudio(p); sound.hiss(0.25, 0.12, 900); if (p.gone) { p.done = true; p.bill = 0; net.client = null; p.setCape(false); p.seated = false; p.slideTo(V(CHAIRS[p.chair].x, 0, -0.42), 0, 0, 0.8, () => away(p)); return; } if (p.chair === 0) toast(`${p.who.name} على الكرسي`); else if (p !== net.client) game.staff[p.chair - 1].work = 0; }
 function startCut() {
-  const p = game.client; if (!p?.seated) return; if (locked()) document.exitPointerLock(); game.mode = 'cut'; p.still = true; p.hair.detail(true); p.extra ??= {}; p.head.add(foamMesh); p.update(0); p.root.updateMatrixWorld(true); if (game.started !== p) { game.started = p; game.undo = []; game.touched = false; foamMesh.count = 0; Object.assign(orbit, { yaw: 1.1, pitch: 0.1, dist: 0.9 }); }
+  const p = game.client; if (!p?.seated) return; freeMouse(); game.mode = 'cut'; p.still = true; p.hair.detail(true); p.extra ??= {}; p.head.add(foamMesh); p.update(0); p.root.updateMatrixWorld(true); if (game.started !== p) { game.started = p; game.undo = []; game.touched = false; foamMesh.count = 0; Object.assign(orbit, { yaw: 1.1, pitch: 0.1, dist: 0.9 }); }
   orbit.toDist = 0.62; setView('front'); orbit.toYaw += 0.45; orbit.t = 0; barMode = 'tools'; buildGuides(p); showOrder(p); ui(); const w = wanted(); if (w && w.s.at === p.at) { showBar('svc'); pickService(p.care.jobs.indexOf(w)); }
 }
 function stopCut() { if (game.mode !== 'cut') return; pen.down = false; game.mode = 'walk'; if (game.client) { game.client.still = false; if (!game.client.at) game.client.leanTo = 0; } const c = game.client?.root.position || myChair(), r = facing(), s = Math.sin(r), k = Math.cos(r); me.x = c.x + s * 1.35 + k * 0.75; me.z = c.z + k * 1.35 - s * 0.75; me.yaw = Math.atan2(me.x - c.x, me.z - c.z); me.pitch = -0.1; toolModels.visible = ringMesh.visible = false; guides.visible = false; ui(); }
@@ -1939,7 +2009,7 @@ function live(quiet) { // المطابقة الحية، وعلامة صح مع �
 function hud() { $('money').querySelector('b').textContent = +game.money.toFixed(2); $('rep').querySelector('b').textContent = rating() ? rating().toFixed(1) : '-'; const l = levelOf(), a = LEVELS[l - 1], b = LEVELS[l]; $('rank').querySelector('span').textContent = a.name; $('rank').querySelector('u').style.width = (b ? (game.xp - a.at) / (b.at - a.at) * 100 : 100) + '%'; const o = $('state'); o.textContent = game.open ? 'مفتوح' : 'مغلق'; o.classList.toggle('on', game.open); }
 function ui() { const cutting = game.mode === 'cut', walking = game.mode === 'walk'; for (const id of ['order', 'side', 'dock', 'fin', 'back']) $(id).hidden = !cutting; $('todo').hidden = true; if (walking) todo(); $('dot').hidden = !walking; $('stick').hidden = !(walking && PHONE); if (!walking) $('use').hidden = true; }
 let toastT; function toast(s, bad) { const t = $('toast'); t.textContent = s; t.className = 'p on' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = 'p' + (bad ? ' bad' : ''), 2100); }
-function card(html, go) { if (locked()) document.exitPointerLock(); $('card').innerHTML = html; $('veil').hidden = false; $('veil').scrollTop = 0; const b = $('card').querySelector('.go'); if (b) b.onclick = () => { sound.wake(); sound.click(); hide(); go(); }; }
+function card(html, go) { freeMouse(); $('card').innerHTML = html; $('veil').hidden = false; $('veil').scrollTop = 0; const b = $('card').querySelector('.go'); if (b) b.onclick = () => { sound.wake(); sound.click(); hide(); go(); }; }
 function hide() { $('veil').hidden = true; }
 function buy(u) { const l = game.up[u?.id] || 0, c = u?.cost[l]; if (c === undefined || c > game.money || u.need?.(l).some(n => !has(n))) return false; game.money = round1(game.money - c); game.up[u.id] = (game.up[u.id] || 0) + 1; sound.cash(); applyUpgrades(); hud(); save(); if (shopOpenCard()) game.redraw?.(); return true; }
 function askFresh(back) { // نتأكد قبل ما نمسح محله
@@ -1953,24 +2023,19 @@ function welcome() {
 }
 
 // جودة الرسم: 0 خفيفة، 1 متوسطة، 2 عالية، وتلقائي ينزل بروحه إذا الجهاز تعب
-const DESKTOP = /Electron/.test(navigator.userAgent), gfx = { level: 'auto', now: 2 }; let fps = 60; try { gfx.level = localStorage.getItem('salon-gfx') || 'auto'; } catch { }
+const gfx = { level: 'auto', now: 2 }; let fps = 60; try { gfx.level = localStorage.getItem('salon-gfx') || 'auto'; } catch { }
 function setGfx(n) {
-  gfx.now = n; const r = [0.7, 0.9, 1][n], cap = [1, 1.25, 2][n]; renderer.setPixelRatio(Math.min(devicePixelRatio, cap) * r); resize(); if (!shop) return;
-  shop.points.forEach((l, i) => l.intensity = n === 0 ? 0 : l.full ??= l.intensity); shop.key.shadow.autoUpdate = n > 0; const size = [1024, 1536, 2048][n]; if (shop.sun.shadow.mapSize.x !== size) { shop.sun.shadow.mapSize.set(size, size); shop.sun.shadow.map?.dispose(); shop.sun.shadow.map = null; shop.sun.shadow.needsUpdate = true; } game.every = [6, 4, 3][n];
+  gfx.now = n; const r = [0.7, 0.9, 1][n], cap = [1, 1.25, 2][n]; renderer.setPixelRatio(Math.min(devicePixelRatio, cap) * r * SET.scale / 100); resize(); if (!shop) return;
+  shop.points.forEach((l, i) => l.intensity = n === 0 ? 0 : l.full ??= l.intensity); const S = SET.shadow, q = S === 'off' ? 0 : S === 'high' ? 3 : S === 'mid' ? 1 : n; for (const l of [shop.sun, shop.key]) l.castShadow = S !== 'off' && (l === shop.sun || !PHONE || S === 'high'); shop.key.shadow.autoUpdate = q > 0; const size = [1024, 1536, 2048, 4096][q]; if (shop.sun.shadow.mapSize.x !== size) { shop.sun.shadow.mapSize.set(size, size); shop.sun.shadow.map?.dispose(); shop.sun.shadow.map = null; shop.sun.shadow.needsUpdate = true; } game.every = [6, 4, 3, 2][q];
 }
 function pickGfx(v) { gfx.level = v; try { localStorage.setItem('salon-gfx', v); } catch { } slow = 0; setGfx(v === 'auto' ? (PHONE ? 1 : 2) : +v); }
-function openGfx() {
-  const back = game.mode; if (back !== 'walk' && back !== 'cut') return; game.mode = 'shop'; ui(); const ext = renderer.getContext().getExtension('WEBGL_debug_renderer_info'), name = ext ? String(renderer.getContext().getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '', soft = /swiftshader|basic render|llvmpipe|software/i.test(name);
-  card(`<h2>جودة الرسم</h2><div class="up">${[['auto', 'تلقائي', 'اللعبة تختار الأنسب لجهازك'], ['2', 'عالية', 'أحلى شكل'], ['1', 'متوسطة', 'توازن بين الشكل والسرعة'], ['0', 'خفيفة', 'الأسرع، للأجهزة الضعيفة']].map(([v, a, b]) => `<button data-g="${v}"><span>${a}</span><small>${b}</small><em>${gfx.level === v ? 'مختارة' : ''}</em></button>`).join('')}</div><p>السرعة الحين: ${Math.round(fps)} إطار في الثانية</p><p id="gpu" dir="ltr" style="font-size:13px;text-align:start"></p>${soft ? '<p style="color:#ff8a80">كرت الشاشة مو مستخدم في هالمتصفح. فعّل تسريع الأجهزة (hardware acceleration) من إعدادات المتصفح.</p>' : ''}<button class="go">ارجع</button>${isGuest() || net.live ? '' : '<button class="go alt" id="fresh">ابدأ محل جديد من الصفر</button>'}${window.desktop ? `<button class="go alt" id="upd">شيّك على التحديثات</button><p id="ver">النسخة ${GAME_VERSION}</p>` : ''}${DESKTOP ? '<button class="go alt" id="quit">اطلع من اللعبة</button><p>F11 يبدّل بين ملء الشاشة ونافذة</p>' : ''}`, () => { game.mode = back; ui(); }); $('gpu').textContent = name; if ($('fresh')) $('fresh').onclick = () => askFresh(() => { game.mode = back; ui(); }); if (window.desktop) $('upd').onclick = async () => { $('ver').textContent = 'نشيّك…'; const u = await desktop.check(); if (u.state === 'new') return offerUpdate(u); if ($('ver')) $('ver').textContent = u.state === 'same' ? `عندك آخر نسخة (${GAME_VERSION})` : u.state === 'off' ? 'التحديثات ما انربطت للحين' : 'ما قدرنا نوصل للتحديثات. شيّك على النت وجرب مرة ثانية.'; }; if (DESKTOP) $('quit').onclick = () => { save(); setTimeout(() => window.close(), 150); };
-  $('card').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { sound.click(); pickGfx(b.dataset.g); $('card').querySelectorAll('[data-g] em').forEach(e => e.textContent = ''); b.querySelector('em').textContent = 'مختارة'; });
-}
-$('gfx').onclick = openGfx; $('net').onclick = () => { sound.wake(); openNet(); }; netChip();
+$('gfx').onclick = () => { sound.wake(); sound.click(); openMenu(); }; $('net').onclick = () => { sound.wake(); openNet(); }; netChip();
 
 // ---------- نسخة الكمبيوتر: التحديثات وديسكورد ----------
 const plain = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let waiting = null;
 function offerUpdate(u) {
-  const back = game.mode === 'shop' || game.mode === 'result' ? 'walk' : game.mode; waiting = u; game.mode = 'shop'; ui();
+  const back = menuBack || (game.mode === 'shop' || game.mode === 'result' ? 'walk' : game.mode); waiting = u; game.mode = 'shop'; ui();
   card(`<h2>نزل تحديث جديد</h2><p>النسخة ${plain(u.version)}</p>${u.notes ? `<p style="white-space:pre-line">${plain(u.notes)}</p>` : ''}<p id="bar2" role="status"></p><button class="go alt" id="now" style="background:var(--gold);color:#1c1512">حدّث الحين</button><button class="go alt" id="not">بعدين</button>`, () => { });
   $('not').onclick = () => { sound.click(); hide(); game.mode = back; ui(); };
   $('now').onclick = async () => { sound.click(); save(); $('now').disabled = $('not').disabled = true; $('bar2').textContent = 'ننزّل التحديث…'; const r = await desktop.install(); if (r?.ok) { $('bar2').textContent = 'خلصنا، اللعبة بترجع تفتح'; } else { $('bar2').textContent = 'ما ضبط التنزيل. جرب مرة ثانية.'; $('now').disabled = $('not').disabled = false; } };
@@ -1991,8 +2056,8 @@ function hideBehind() {
 }
 
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (window.salon.paused) return; advance(Math.min(0.05, raw || 0.016), now / 1000);
-  if (raw < 0.25) { fps += ((1 / Math.max(raw, 0.001)) - fps) * 0.05; if (game.mode !== 'menu' && gfx.level === 'auto') { if (fps < 47) slow++; else slow = Math.max(0, slow - 1); if (slow > 70 && gfx.now > 0) { slow = 0; setGfx(gfx.now - 1); } } } // جهاز بطيء: ننزل الجودة درجة
+  requestAnimationFrame(frame); if (SET.cap && now - last < 1000 / SET.cap - 1.5) return; const raw = (now - last) / 1000; last = SET.cap && raw < 0.1 ? Math.max(last + 1000 / SET.cap, now - 1000 / SET.cap) : now; if (window.salon.paused) return; advance(Math.min(0.05, raw || 0.016), now / 1000);
+  if (raw < 0.25) { fps += ((1 / Math.max(raw, 0.001)) - fps) * 0.05; if (game.mode !== 'menu' && gfx.level === 'auto' && !(SET.cap && SET.cap < 60)) { if (fps < 47) slow++; else slow = Math.max(0, slow - 1); if (slow > 70 && gfx.now > 0) { slow = 0; setGfx(gfx.now - 1); } } } // جهاز بطيء: ننزل الجودة درجة
 }
 function advance(dt, now) { if (++game.tick % (game.mode === 'cut' ? 30 : game.every || 3) === 0) shop.sun.shadow.needsUpdate = true; step(dt); if (game.mode === 'walk') walk(dt); stepTool(dt); clippings.step(dt); mist.step(dt); steam.step(dt); placeCamera(dt, now); camera.updateMatrixWorld(); findThing(); stepGuides(); if ((tick += dt) > 0.15) { tick = 0; live(); } stepService(dt); game.client?.hair.flush(); renderer.render(scene, camera); }
 async function boot(state) {
@@ -2003,7 +2068,7 @@ async function boot(state) {
   const cam = new THREE.CubeCamera(0.1, 60, shop.cube); cam.position.copy(MIRROR_EYE); scene.add(cam); shop.mirrorCam = cam; snapMirror(); shop.mirror.uniforms.map.value = shop.cube.texture; applyName();
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromCubemap(shop.cube.texture).texture; scene.environment = env; scene.environmentIntensity = 0.55; photoScene.environment = env; photoScene.environmentIntensity = 0.5; pm.dispose();
   const wait = []; for (const m of PEOPLE.men) for (const t of manMaterials({ man: m, hair: '#222' })) for (const x of [t.map, t.alphaMap, t.normalMap]) if (x && !x.image) wait.push(x); await Promise.race([new Promise(r => { const f = () => wait.every(t => t.image) ? r() : setTimeout(f, 60); f(); }), new Promise(r => setTimeout(r, 9000))]);
-  say('نجهّز الرسم…'); await new Promise(r => setTimeout(r, 30)); pickGfx(gfx.level); for (const k in texCache) renderer.initTexture(texCache[k]);
+  say('نجهّز الرسم…'); await new Promise(r => setTimeout(r, 30)); pickGfx(gfx.level); applySet(); for (const k in texCache) renderer.initTexture(texCache[k]);
   { // نرسم مرة كل شي ممكن يطلع في اللعبة، عشان كرت الشاشة يجهزه الحين مو وانت تلعب
     game.warm = true; prepare(1e9); const p = backstage.customer; scene.add(p.root); p.root.position.set(0, 0, 0.5); p.update(0.01); const all = Object.values(toolModels.all); toolModels.visible = foamMesh.visible = guides.visible = true; all.forEach(m => m.visible = true); foamMesh.count = guides.count = 1; p.head.add(foamMesh, guides); camera.position.set(0, 1.6, 3); camera.lookAt(0, 1.2, 0); const culled = []; scene.traverse(o => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
     for (const on of [false, true]) { p.setCape(on); for (const q of PEOPLE.men) { const m = manMaterials({ man: q, hair: '#222' }); for (const x of m) for (const t of [x.map, x.alphaMap, x.normalMap]) if (t) renderer.initTexture(t); } renderer.render(scene, camera); } p.hair.detail(true); renderer.render(scene, camera); culled.forEach(o => o.frustumCulled = true);
@@ -2011,7 +2076,7 @@ async function boot(state) {
   }
   applyUpgrades(); game.level = levelOf(); hud(); ui(); welcome(); window.desktop?.ready();  window.claude?.hot?.snapshot?.(pack); requestAnimationFrame(frame);
 }
-window.salon = { sound, SLOTS, CATS, ROOMS, STATIONS, KITS, stepThumbs, buyRoom, buyKit, rename, offer, goStation, showBar, serviceReady: s => serviceReady(s), thumbs, setLights, get litRoom() { return litRoom; }, DIRT, order, grab, install, clean, shopScore, basePrice, cutPrice, fullShop, freshShop, showOwn, showDirt, setRest, openShop, carried, boxes, save, todo, pickService, job, stepOf, SERVICES, toolModels, UPS: UPGRADES, net, hostRoom, joinRoom, openNet, leaveNet, buy, makeCustomer, Person, headRadius, regionAt, get studioScene() { return photoScene; }, backstage, prepare, gfx, setGfx, fps: () => fps, game, me, orbit, pen, keys, advance, aim, scene, renderer, camera, finish, selectTool, setView, spawn, setOpen, startCut, stopCut, use, STYLES, THINGS, applyUpgrades, photograph, walk, get shop() { return shop; }, get people() { return PEOPLE; } };
+window.salon = { sound, SET, change, openMenu, closeMenu, escape, menuOpen,  SLOTS, CATS, ROOMS, STATIONS, KITS, stepThumbs, buyRoom, buyKit, rename, offer, goStation, showBar, serviceReady: s => serviceReady(s), thumbs, setLights, get litRoom() { return litRoom; }, DIRT, order, grab, install, clean, shopScore, basePrice, cutPrice, fullShop, freshShop, showOwn, showDirt, setRest, openShop, carried, boxes, save, todo, pickService, job, stepOf, SERVICES, toolModels, UPS: UPGRADES, net, hostRoom, joinRoom, openNet, leaveNet, buy, makeCustomer, Person, headRadius, regionAt, get studioScene() { return photoScene; }, backstage, prepare, gfx, setGfx, fps: () => fps, game, me, orbit, pen, keys, advance, aim, scene, renderer, camera, finish, selectTool, setView, spawn, setOpen, startCut, stopCut, use, STYLES, THINGS, applyUpgrades, photograph, walk, get shop() { return shop; }, get people() { return PEOPLE; } };
 const begin = d => (document.fonts?.load ? Promise.race([Promise.all([document.fonts.load('700 40px Alexandria', 'مقص'), document.fonts.load('500 40px Alexandria', 'BARBER')]), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).catch(() => { }).then(() => boot(d));
 const hot = window.claude?.hot; hot?.ready ? hot.ready(begin) : begin(hot?.data);
 </script>
